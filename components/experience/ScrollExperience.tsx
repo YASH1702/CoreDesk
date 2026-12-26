@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useRef, useState, useEffect } from "react";
+import React, { useRef, useState, useEffect, useCallback } from "react";
 import gsap from "gsap";
 import AmbientSpatialCanvas from "./AmbientSpatialCanvas";
 
@@ -11,9 +11,55 @@ interface ScrollExperienceProps {
 }
 
 const TOTAL_SCENES = 6;
-const MAX_TIME = TOTAL_SCENES - 1; // 5.0 (0 -> 5)
+const MAX_SCENE = TOTAL_SCENES - 1; // 5
+
+interface SceneMeta {
+  prefix: string;
+  copySelector: string;
+  subSelector?: string;
+  subPreset?: gsap.TweenVars;
+}
+
+const SCENE_CONFIGS: SceneMeta[] = [
+  {
+    prefix: "business",
+    copySelector: ".scene-business-label, .scene-business-subline, .scene-business-meta, .scene-business-cta",
+    subSelector: ".scene-business-metric-primary, .scene-business-metric-slot, .scene-business-metric-staff",
+    subPreset: { y: 16, scale: 0.95, opacity: 0 },
+  },
+  {
+    prefix: "customer",
+    copySelector: ".scene-customer-label, .scene-customer-subline, .scene-customer-meta, .scene-customer-cta",
+    subSelector: "[class*='scene-customer-step-']",
+    subPreset: { x: 22, opacity: 0 },
+  },
+  {
+    prefix: "staff",
+    copySelector: ".scene-staff-label, .scene-staff-subline, .scene-staff-meta, .scene-staff-cta",
+    subSelector: "[class*='scene-staff-item-'], .scene-staff-timeline",
+    subPreset: { x: 22, opacity: 0 },
+  },
+  {
+    prefix: "control",
+    copySelector: ".scene-control-label, .scene-control-subline, .scene-control-meta, .scene-control-cta",
+    subSelector: "[class*='scene-control-metric-'], .scene-control-chart",
+    subPreset: { y: 16, scale: 0.95, opacity: 0 },
+  },
+  {
+    prefix: "system",
+    copySelector: ".scene-system-label, .scene-system-subline, .scene-system-meta, .scene-system-cta",
+    subSelector: "[class*='scene-system-mod-']",
+    subPreset: { scale: 0.88, opacity: 0 },
+  },
+  {
+    prefix: "platform",
+    // PlatformScene places .scene-platform-cta on the right panel itself, so exclude it here to avoid tween conflict
+    copySelector: ".scene-platform-label, .scene-platform-subline, .scene-platform-meta",
+  },
+];
 
 export default function ScrollExperience({
+  activeScene,
   onSceneChange,
   children,
 }: ScrollExperienceProps) {
@@ -24,12 +70,16 @@ export default function ScrollExperience({
 
   const [reducedMotion, setReducedMotion] = useState(false);
 
-  // Mutable live refs for 60-120fps continuous scrub with zero React re-render storms
-  const scrollProgressRef = useRef(0); // 0 -> 1 read directly by AmbientSpatialCanvas
-  const targetTimeRef = useRef(0); // 0 -> 5 from window.scrollY
-  const currentTimeRef = useRef(0); // 0 -> 5 smoothly damped toward targetTimeRef
-  const lastReportedSceneRef = useRef(0);
-  const lastEmitMsRef = useRef(0);
+  const currentSceneRef = useRef(0);
+  const isLockedRef = useRef(false);
+  const lockTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const wheelDeltaAccumRef = useRef(0);
+  const wheelResetTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const lastWheelDirRef = useRef(0);
+  const lastProgressEmitRef = useRef(0);
+  const animatorRef = useRef({ time: 0 });
+  const scrollProgressRef = useRef(0); // Read directly by AmbientSpatialCanvas at 60-120fps
+  const masterTlRef = useRef<gsap.core.Timeline | null>(null);
   const onSceneChangeRef = useRef(onSceneChange);
 
   useEffect(() => {
@@ -45,12 +95,97 @@ export default function ScrollExperience({
     return () => media.removeEventListener("change", listener);
   }, []);
 
-  // Safe selector helper
   const q = (el: HTMLElement | undefined, selector: string) => {
     if (!el) return null;
     const found = el.querySelectorAll(selector);
     return found.length > 0 ? found : null;
   };
+
+  const clearLockTimeout = useCallback(() => {
+    if (lockTimeoutRef.current) {
+      clearTimeout(lockTimeoutRef.current);
+      lockTimeoutRef.current = null;
+    }
+  }, []);
+
+  // Allow native scrolling inside scrollable ancestors (e.g., AI Concierge chat or overflowing mobile scene)
+  const findScrollableAncestor = (target: EventTarget | null, deltaY: number): HTMLElement | null => {
+    let el = target instanceof HTMLElement ? target : null;
+    while (el && el !== document.body && el !== document.documentElement) {
+      if (el.dataset.allowScroll === "true") return el;
+      const style = window.getComputedStyle(el);
+      const overflowY = style.overflowY;
+      const isScrollable =
+        (overflowY === "auto" || overflowY === "scroll") && el.scrollHeight > el.clientHeight + 2;
+      if (isScrollable) {
+        const atTop = el.scrollTop <= 1;
+        const atBottom = el.scrollTop + el.clientHeight >= el.scrollHeight - 1;
+        if ((deltaY > 0 && !atBottom) || (deltaY < 0 && !atTop) || deltaY === 0) {
+          return el;
+        }
+      }
+      el = el.parentElement;
+    }
+    return null;
+  };
+
+  // Decoupled single-stage stepper engine:
+  // Keeps the viewport locked and flips only the left editorial text,
+  // right dialogue box, background watermark numeral, and 3D diorama pose.
+  const goToScene = useCallback(
+    (targetIndex: number, customDuration = 0.95, force = false) => {
+      const target = Math.max(0, Math.min(MAX_SCENE, targetIndex));
+      if (!force && target === currentSceneRef.current) return;
+
+      const masterTl = masterTlRef.current;
+      if (!masterTl) return;
+
+      clearLockTimeout();
+      isLockedRef.current = true;
+      currentSceneRef.current = target;
+      const targetTime = target * 1.0;
+
+      // Immediately announce the target scene so background numerals & SceneNav flip in sync
+      onSceneChangeRef.current(target, animatorRef.current.time / MAX_SCENE);
+
+      gsap.killTweensOf(animatorRef.current);
+      gsap.to(animatorRef.current, {
+        time: targetTime,
+        duration: customDuration,
+        ease: "power2.inOut",
+        onUpdate: () => {
+          const t = animatorRef.current.time;
+          masterTl.time(t);
+          const p = t / MAX_SCENE;
+          scrollProgressRef.current = p;
+
+          const now = performance.now();
+          if (now - lastProgressEmitRef.current > 55) {
+            lastProgressEmitRef.current = now;
+            onSceneChangeRef.current(target, p);
+          }
+        },
+        onComplete: () => {
+          const finalP = targetTime / MAX_SCENE;
+          masterTl.time(targetTime);
+          scrollProgressRef.current = finalP;
+          onSceneChangeRef.current(target, finalP);
+          lockTimeoutRef.current = setTimeout(() => {
+            isLockedRef.current = false;
+            wheelDeltaAccumRef.current = 0;
+          }, 160);
+        },
+      });
+    },
+    [clearLockTimeout]
+  );
+
+  // Sync external activeScene prop (e.g., from SceneNav dots or "Scroll to explore OS" button)
+  useEffect(() => {
+    if (activeScene !== currentSceneRef.current) {
+      goToScene(activeScene, 0.95, true);
+    }
+  }, [activeScene, goToScene]);
 
   useEffect(() => {
     if (typeof window === "undefined" || reducedMotion) return;
@@ -67,293 +202,365 @@ export default function ScrollExperience({
       // 1. INITIAL RESTING STATE — SCENE 0 VISIBLE, SCENES 1..5 STAGED
       // -------------------------------------------------------------
       gsap.set(layers[0], { opacity: 1, pointerEvents: "auto", zIndex: 20 });
+
       for (let i = 1; i < layers.length; i++) {
-        gsap.set(layers[i], { opacity: 0, pointerEvents: "none", zIndex: 10 });
+        const layer = layers[i];
+        const cfg = SCENE_CONFIGS[i];
+        if (!cfg) continue;
+
+        gsap.set(layer, { opacity: 0, pointerEvents: "none", zIndex: 10 });
+
+        const headLines = q(layer, `[class*='scene-${cfg.prefix}-head-line-']`);
+        if (headLines) {
+          gsap.set(headLines, {
+            y: 34,
+            rotationY: 22,
+            opacity: 0,
+            transformPerspective: 1200,
+            transformOrigin: "left center",
+          });
+        }
+
+        const copy = q(layer, cfg.copySelector);
+        if (copy) {
+          gsap.set(copy, {
+            x: -24,
+            rotationY: 18,
+            opacity: 0,
+            transformPerspective: 1200,
+            transformOrigin: "left center",
+          });
+        }
+
+        const panelWrap = q(layer, `.scene-${cfg.prefix}-panel-wrapper`);
+        if (panelWrap) {
+          gsap.set(panelWrap, {
+            rotationY: -72,
+            scale: 0.9,
+            y: 16,
+            opacity: 0,
+            transformPerspective: 1400,
+            transformOrigin: "center center",
+          });
+        }
+
+        const glow = q(layer, `.scene-${cfg.prefix}-glow`);
+        if (glow) {
+          gsap.set(glow, { scale: 0.82, opacity: 0 });
+        }
+
+        if (cfg.subSelector && cfg.subPreset) {
+          const subItems = q(layer, cfg.subSelector);
+          if (subItems) gsap.set(subItems, cfg.subPreset);
+        }
       }
 
-      // Reusable continuous parallax scene builder (zero dead zones)
-      const wireScene = (
-        layer: HTMLDivElement | undefined,
-        prefix: string,
-        center: number,
-        subSelector?: string,
-        subPreset: gsap.TweenVars = { y: 36, x: 24, opacity: 0, scale: 0.94 }
-      ) => {
-        if (!layer) return;
-
-        const isFirst = center === 0;
-        const isLast = center === MAX_TIME;
-
-        // Time windows overlap continuously so elements ALWAYS move on every scroll tick
-        const enterStart = Math.max(0, center - 0.72);
-        const enterEnd = center - 0.04;
-        const exitStart = center + 0.04;
-        const exitEnd = Math.min(MAX_TIME, center + 0.72);
-
-        const label = q(layer, `.scene-${prefix}-label`);
-        const headLines = q(layer, `[class*='scene-${prefix}-head-line-']`);
-        const subline = q(layer, `.scene-${prefix}-subline`);
-        const meta = q(layer, `.scene-${prefix}-meta`);
-        const cta = q(layer, `.scene-${prefix}-cta`);
-        const panelWrap = q(layer, `.scene-${prefix}-panel-wrapper`);
-        const glow = q(layer, `.scene-${prefix}-glow`);
-        const subItems = subSelector ? q(layer, subSelector) : null;
-
-        // Entrance from off-axis with layered 3D perspective depth
-        if (!isFirst) {
-          gsap.set(layer, { opacity: 0, pointerEvents: "none", zIndex: 10 });
-          if (label) gsap.set(label, { y: 30, x: -24, opacity: 0 });
-          if (headLines) gsap.set(headLines, { y: 68, x: -20, opacity: 0 });
-          if (subline) gsap.set(subline, { y: 48, x: -16, opacity: 0 });
-          if (meta) gsap.set(meta, { y: 34, opacity: 0 });
-          if (cta) gsap.set(cta, { y: 32, scale: 0.92, opacity: 0 });
-          if (panelWrap) {
-            gsap.set(panelWrap, {
-              y: 90,
-              x: 60,
-              scale: 0.88,
-              rotationY: -12,
-              rotationX: 6,
-              opacity: 0,
-              transformPerspective: 1200,
-            });
-          }
-          if (glow) gsap.set(glow, { scale: 0.75, x: -30, y: 40, opacity: 0 });
-          if (subItems) gsap.set(subItems, subPreset);
-
-          // Layer visibility & pointer events
-          masterTl.set(layer, { pointerEvents: "auto", zIndex: 20 }, enterStart + 0.06);
-          masterTl.to(layer, { opacity: 1, duration: 0.16, ease: "none" }, enterStart + 0.06);
-
-          // Headline & copy multi-speed glide in
-          if (label) {
-            masterTl.to(label, { y: 0, x: 0, opacity: 1, duration: enterEnd - enterStart, ease: "none" }, enterStart);
-          }
-          if (headLines) {
-            masterTl.to(
-              headLines,
-              { y: 0, x: 0, opacity: 1, duration: (enterEnd - enterStart) * 0.88, stagger: 0.05, ease: "none" },
-              enterStart + 0.04
-            );
-          }
-          if (subline) {
-            masterTl.to(subline, { y: 0, x: 0, opacity: 1, duration: (enterEnd - enterStart) * 0.9, ease: "none" }, enterStart + 0.07);
-          }
-          if (meta) {
-            masterTl.to(meta, { y: 0, opacity: 1, duration: (enterEnd - enterStart) * 0.82, ease: "none" }, enterStart + 0.12);
-          }
-          if (cta) {
-            masterTl.to(cta, { y: 0, scale: 1, opacity: 1, duration: (enterEnd - enterStart) * 0.78, ease: "none" }, enterStart + 0.15);
-          }
-
-          // 3D Product UI Panel glide in
-          if (panelWrap) {
-            masterTl.to(
-              panelWrap,
-              {
-                y: 0,
-                x: 0,
-                scale: 1,
-                rotationY: 0,
-                rotationX: 0,
-                opacity: 1,
-                duration: enterEnd - enterStart,
-                ease: "none",
-              },
-              enterStart + 0.02
-            );
-          }
-          // Counter-parallax ambient glow
-          if (glow) {
-            masterTl.to(glow, { scale: 1, x: 0, y: 0, opacity: 1, duration: enterEnd - enterStart, ease: "none" }, enterStart);
-          }
-          // Staggered inner cards / steps / metrics / modules (always finishes cleanly before enterEnd)
-          if (subItems) {
-            const subStart = enterStart + 0.16;
-            const subWindow = Math.max(0.24, enterEnd - subStart);
-            const subStagger =
-              subItems.length > 1
-                ? Math.min(0.045, (subWindow * 0.45) / (subItems.length - 1))
-                : 0;
-            const subDuration = Math.max(0.16, subWindow - subStagger * (subItems.length - 1));
-            masterTl.to(
-              subItems,
-              { y: 0, x: 0, scale: 1, opacity: 1, duration: subDuration, stagger: subStagger, ease: "none" },
-              subStart
-            );
-          }
-        }
-
-        // Continuous exit parallax out with opposing 3D tilt (every scroll pixel moves it)
-        if (!isLast) {
-          if (label) {
-            masterTl.to(label, { y: -38, x: -28, opacity: 0, duration: exitEnd - exitStart, ease: "none" }, exitStart);
-          }
-          if (headLines) {
-            masterTl.to(
-              headLines,
-              { y: -62, x: -42, opacity: 0, duration: (exitEnd - exitStart) * 0.88, stagger: 0.045, ease: "none" },
-              exitStart
-            );
-          }
-          if (subline) {
-            masterTl.to(subline, { y: -46, x: -34, opacity: 0, duration: (exitEnd - exitStart) * 0.9, ease: "none" }, exitStart + 0.03);
-          }
-          if (meta) {
-            masterTl.to(meta, { y: -28, x: -22, opacity: 0, duration: (exitEnd - exitStart) * 0.8, ease: "none" }, exitStart + 0.05);
-          }
-          if (cta) {
-            masterTl.to(cta, { y: -34, x: -24, scale: 0.94, opacity: 0, duration: (exitEnd - exitStart) * 0.8, ease: "none" }, exitStart + 0.04);
-          }
-          if (panelWrap) {
-            masterTl.to(
-              panelWrap,
-              {
-                y: -85,
-                x: 52,
-                scale: 0.9,
-                rotationY: 11,
-                rotationX: -5,
-                opacity: 0,
-                duration: exitEnd - exitStart,
-                ease: "none",
-              },
-              exitStart
-            );
-          }
-          if (glow) {
-            masterTl.to(glow, { scale: 1.18, x: 35, y: -45, opacity: 0, duration: exitEnd - exitStart, ease: "none" }, exitStart);
-          }
-          if (subItems) {
-            masterTl.to(
-              subItems,
-              { y: -24, x: 18, opacity: 0, duration: 0.34, stagger: 0.03, ease: "none" },
-              exitStart + 0.02
-            );
-          }
-
-          masterTl.to(layer, { opacity: 0, duration: 0.14, ease: "none" }, exitEnd - 0.14);
-          masterTl.set(layer, { pointerEvents: "none", zIndex: 10 }, exitEnd);
-        }
-      };
+      // Restore current scene position on Strict Mode remounts or resize
+      const initialScene = Math.max(0, Math.min(MAX_SCENE, currentSceneRef.current));
+      animatorRef.current.time = initialScene * 1.0;
+      scrollProgressRef.current = initialScene / MAX_SCENE;
 
       // -------------------------------------------------------------
-      // 2. MASTER CONTINUOUS TIMELINE (0.0 -> 5.0, SCRUBBED BY SCROLL)
+      // 2. PAUSED MASTER FLIP TIMELINE (5.0s Total Duration)
+      // Each integer step (i -> i+1) cleanly flips out the left text
+      // & right dialogue box, swaps the active layer, and flips in the
+      // incoming category's left text & right dialogue box.
       // -------------------------------------------------------------
       const masterTl = gsap.timeline({ paused: true });
+      masterTlRef.current = masterTl;
 
-      // Anchor timeline full length cleanly at 5.0
-      masterTl.to({}, { duration: MAX_TIME }, 0);
+      // Ensure full 5.0 timeline span
+      masterTl.to({}, { duration: MAX_SCENE }, 0);
 
-      // Scene 0 scroll-down cue reacts immediately on the very first pixel of scroll
+      // Scene 0 "Scroll to explore OS" cue exits smoothly on transition out
       const bScroll = q(layers[0], ".scene-business-scroll");
       if (bScroll) {
-        masterTl.to(bScroll, { y: 38, opacity: 0, scale: 0.9, duration: 0.32, ease: "none" }, 0.0);
+        masterTl.to(bScroll, { opacity: 0, y: 18, duration: 0.18, ease: "power2.in" }, 0.0);
       }
 
-      // Wire all 6 scenes with staggered sub-component parallax
-      wireScene(
-        layers[0],
-        "business",
-        0,
-        ".scene-business-metric-primary, .scene-business-metric-slot, .scene-business-metric-staff"
-      );
-      wireScene(
-        layers[1],
-        "customer",
-        1,
-        "[class*='scene-customer-step-']",
-        { x: 42, y: 12, opacity: 0, scale: 0.96 }
-      );
-      wireScene(
-        layers[2],
-        "staff",
-        2,
-        "[class*='scene-staff-item-'], .scene-staff-timeline",
-        { x: 38, y: 16, opacity: 0, scale: 0.96 }
-      );
-      wireScene(
-        layers[3],
-        "control",
-        3,
-        "[class*='scene-control-metric-'], .scene-control-chart",
-        { y: 32, x: 0, opacity: 0, scale: 0.92 }
-      );
-      wireScene(
-        layers[4],
-        "system",
-        4,
-        "[class*='scene-system-mod-']",
-        { y: 24, x: 0, scale: 0.82, opacity: 0 }
-      );
-      wireScene(layers[5], "platform", 5);
+      for (let i = 0; i < MAX_SCENE; i++) {
+        const fromLayer = layers[i];
+        const toLayer = layers[i + 1];
+        const fromCfg = SCENE_CONFIGS[i];
+        const toCfg = SCENE_CONFIGS[i + 1];
+        if (!fromLayer || !toLayer || !fromCfg || !toCfg) continue;
 
-      // Compute native scroll progress from container offset & height
-      const updateTargetFromScroll = () => {
-        const maxScroll = Math.max(1, container.offsetHeight - window.innerHeight);
-        const raw = (window.scrollY - container.offsetTop) / maxScroll;
-        const clamped = Math.max(0, Math.min(1, raw));
-        targetTimeRef.current = clamped * MAX_TIME;
-      };
+        const base = i * 1.0;
 
-      // Sync immediately on mount (preserves scroll position across refreshes/hot-reloads)
-      updateTargetFromScroll();
-      currentTimeRef.current = targetTimeRef.current;
-      scrollProgressRef.current = currentTimeRef.current / MAX_TIME;
-      masterTl.time(currentTimeRef.current);
-
-      const initialScene = Math.round(currentTimeRef.current);
-      lastReportedSceneRef.current = initialScene;
-      onSceneChangeRef.current(initialScene, scrollProgressRef.current);
-
-      // Smooth damped scrub loop — follows every pixel of scroll forward & backward
-      let rafId = 0;
-      const tick = () => {
-        rafId = requestAnimationFrame(tick);
-
-        const diff = targetTimeRef.current - currentTimeRef.current;
-        if (Math.abs(diff) > 0.0004) {
-          // Responsive damped inertia: feels physically coupled to every wheel/trackpad tick
-          currentTimeRef.current += diff * 0.14;
-        } else if (diff !== 0) {
-          currentTimeRef.current = targetTimeRef.current;
-        } else {
-          return;
+        // --- OUTGOING SCENE FLIP OUT (base + 0.04 -> base + 0.44) ---
+        const exitHead = q(fromLayer, `[class*='scene-${fromCfg.prefix}-head-line-']`);
+        if (exitHead) {
+          masterTl.to(
+            exitHead,
+            {
+              x: -36,
+              y: -18,
+              rotationY: -22,
+              opacity: 0,
+              transformPerspective: 1200,
+              transformOrigin: "left center",
+              duration: 0.34,
+              ease: "power2.in",
+              stagger: 0.04,
+              immediateRender: false,
+            },
+            base + 0.04
+          );
         }
 
-        const t = currentTimeRef.current;
-        const p = t / MAX_TIME;
-
-        // Directly scrub GSAP master timeline & WebGL ref at 60-120fps (zero React overhead)
-        masterTl.time(t);
-        scrollProgressRef.current = p;
-
-        // Emit lightweight React updates when active scene flips or every ~45ms for UI nav/numerals
-        const sceneIdx = Math.max(0, Math.min(MAX_TIME, Math.round(t)));
-        const now = performance.now();
-        if (sceneIdx !== lastReportedSceneRef.current || now - lastEmitMsRef.current > 45) {
-          lastReportedSceneRef.current = sceneIdx;
-          lastEmitMsRef.current = now;
-          onSceneChangeRef.current(sceneIdx, p);
+        const exitCopy = q(fromLayer, fromCfg.copySelector);
+        if (exitCopy) {
+          masterTl.to(
+            exitCopy,
+            {
+              x: -28,
+              rotationY: -18,
+              opacity: 0,
+              transformPerspective: 1200,
+              transformOrigin: "left center",
+              duration: 0.3,
+              ease: "power2.in",
+              stagger: 0.03,
+              immediateRender: false,
+            },
+            base + 0.06
+          );
         }
-      };
 
-      rafId = requestAnimationFrame(tick);
+        const exitPanel = q(fromLayer, `.scene-${fromCfg.prefix}-panel-wrapper`);
+        if (exitPanel) {
+          masterTl.to(
+            exitPanel,
+            {
+              rotationY: 72,
+              scale: 0.9,
+              y: -14,
+              opacity: 0,
+              transformPerspective: 1400,
+              transformOrigin: "center center",
+              duration: 0.36,
+              ease: "power2.in",
+              immediateRender: false,
+            },
+            base + 0.04
+          );
+        }
 
-      window.addEventListener("scroll", updateTargetFromScroll, { passive: true });
-      window.addEventListener("resize", updateTargetFromScroll, { passive: true });
+        const exitGlow = q(fromLayer, `.scene-${fromCfg.prefix}-glow`);
+        if (exitGlow) {
+          masterTl.to(
+            exitGlow,
+            { scale: 0.85, opacity: 0, duration: 0.28, ease: "power2.in", immediateRender: false },
+            base + 0.04
+          );
+        }
 
-      return () => {
-        cancelAnimationFrame(rafId);
-        window.removeEventListener("scroll", updateTargetFromScroll);
-        window.removeEventListener("resize", updateTargetFromScroll);
-      };
+        masterTl.to(fromLayer, { opacity: 0, duration: 0.1, immediateRender: false }, base + 0.36);
+        masterTl.set(fromLayer, { pointerEvents: "none", zIndex: 10 }, base + 0.42);
+
+        // --- INCOMING SCENE FLIP IN (base + 0.42 -> base + 0.92) ---
+        masterTl.set(toLayer, { pointerEvents: "auto", zIndex: 20 }, base + 0.42);
+        masterTl.to(toLayer, { opacity: 1, duration: 0.12, immediateRender: false }, base + 0.42);
+
+        const enterHead = q(toLayer, `[class*='scene-${toCfg.prefix}-head-line-']`);
+        if (enterHead) {
+          masterTl.to(
+            enterHead,
+            {
+              y: 0,
+              x: 0,
+              rotationY: 0,
+              opacity: 1,
+              duration: 0.4,
+              ease: "power3.out",
+              stagger: 0.05,
+              immediateRender: false,
+            },
+            base + 0.44
+          );
+        }
+
+        const enterCopy = q(toLayer, toCfg.copySelector);
+        if (enterCopy) {
+          masterTl.to(
+            enterCopy,
+            {
+              x: 0,
+              y: 0,
+              rotationY: 0,
+              scale: 1,
+              opacity: 1,
+              duration: 0.36,
+              ease: "power3.out",
+              stagger: 0.04,
+              immediateRender: false,
+            },
+            base + 0.46
+          );
+        }
+
+        const enterPanel = q(toLayer, `.scene-${toCfg.prefix}-panel-wrapper`);
+        if (enterPanel) {
+          masterTl.to(
+            enterPanel,
+            {
+              rotationY: 0,
+              scale: 1,
+              y: 0,
+              opacity: 1,
+              duration: 0.44,
+              ease: "power3.out",
+              immediateRender: false,
+            },
+            base + 0.42
+          );
+        }
+
+        const enterGlow = q(toLayer, `.scene-${toCfg.prefix}-glow`);
+        if (enterGlow) {
+          masterTl.to(
+            enterGlow,
+            { scale: 1, opacity: 1, duration: 0.4, ease: "power2.out", immediateRender: false },
+            base + 0.44
+          );
+        }
+
+        if (toCfg.subSelector) {
+          const enterSub = q(toLayer, toCfg.subSelector);
+          if (enterSub) {
+            masterTl.to(
+              enterSub,
+              {
+                x: 0,
+                y: 0,
+                scale: 1,
+                opacity: 1,
+                duration: 0.24,
+                ease: "power2.out",
+                stagger: toCfg.prefix === "system" ? 0.025 : 0.045,
+                immediateRender: false,
+              },
+              base + 0.56
+            );
+          }
+        }
+      }
+
+      if (currentSceneRef.current > 0) {
+        masterTl.time(currentSceneRef.current * 1.0);
+      }
     }, container);
 
-    return () => {
-      ctx.revert();
+    // -------------------------------------------------------------
+    // 3. INTENTIONAL GESTURE LISTENERS (WHEEL, TOUCH, KEYBOARD)
+    // -------------------------------------------------------------
+    const handleWheel = (e: WheelEvent) => {
+      const scrollable = findScrollableAncestor(e.target, e.deltaY);
+      if (scrollable) return;
+
+      let deltaY = e.deltaY;
+      if (e.deltaMode === 1) deltaY *= 32;
+      else if (e.deltaMode === 2) deltaY *= window.innerHeight;
+
+      if (Math.abs(deltaY) < 1) return;
+
+      e.preventDefault();
+
+      if (isLockedRef.current) return;
+
+      const dir = deltaY > 0 ? 1 : -1;
+      if (dir !== lastWheelDirRef.current) {
+        wheelDeltaAccumRef.current = 0;
+        lastWheelDirRef.current = dir;
+      }
+
+      wheelDeltaAccumRef.current += deltaY;
+
+      if (wheelResetTimeoutRef.current) clearTimeout(wheelResetTimeoutRef.current);
+      wheelResetTimeoutRef.current = setTimeout(() => {
+        wheelDeltaAccumRef.current = 0;
+      }, 220);
+
+      if (Math.abs(wheelDeltaAccumRef.current) < 28) return;
+      wheelDeltaAccumRef.current = 0;
+
+      if (dir > 0 && currentSceneRef.current < MAX_SCENE) {
+        goToScene(currentSceneRef.current + 1, 0.95);
+      } else if (dir < 0 && currentSceneRef.current > 0) {
+        goToScene(currentSceneRef.current - 1, 0.95);
+      }
     };
-  }, [reducedMotion]);
+
+    let touchStartY = 0;
+    let touchStartTarget: EventTarget | null = null;
+    const handleTouchStart = (e: TouchEvent) => {
+      touchStartY = e.touches[0].clientY;
+      touchStartTarget = e.target;
+    };
+
+    const handleTouchEnd = (e: TouchEvent) => {
+      if (isLockedRef.current) return;
+      const touchEndY = e.changedTouches[0].clientY;
+      const diff = touchStartY - touchEndY;
+      if (Math.abs(diff) <= 45) return;
+
+      const scrollable = findScrollableAncestor(touchStartTarget, diff);
+      if (scrollable) return;
+
+      if (diff > 0 && currentSceneRef.current < MAX_SCENE) {
+        goToScene(currentSceneRef.current + 1, 0.95);
+      } else if (diff < 0 && currentSceneRef.current > 0) {
+        goToScene(currentSceneRef.current - 1, 0.95);
+      }
+    };
+
+    const handleKeyDown = (e: KeyboardEvent) => {
+      const target = e.target as HTMLElement | null;
+      if (
+        target &&
+        (target.tagName === "INPUT" ||
+          target.tagName === "TEXTAREA" ||
+          target.tagName === "SELECT" ||
+          target.isContentEditable)
+      ) {
+        return;
+      }
+
+      if (e.key === "ArrowDown" || e.key === "PageDown" || (e.key === " " && !e.shiftKey)) {
+        e.preventDefault();
+        if (!isLockedRef.current && currentSceneRef.current < MAX_SCENE) {
+          goToScene(currentSceneRef.current + 1, 0.95);
+        }
+      } else if (e.key === "ArrowUp" || e.key === "PageUp" || (e.key === " " && e.shiftKey)) {
+        e.preventDefault();
+        if (!isLockedRef.current && currentSceneRef.current > 0) {
+          goToScene(currentSceneRef.current - 1, 0.95);
+        }
+      } else if (e.key === "Home") {
+        e.preventDefault();
+        goToScene(0, 1.0, true);
+      } else if (e.key === "End") {
+        e.preventDefault();
+        goToScene(MAX_SCENE, 1.0, true);
+      }
+    };
+
+    window.addEventListener("wheel", handleWheel, { passive: false });
+    window.addEventListener("touchstart", handleTouchStart, { passive: true });
+    window.addEventListener("touchend", handleTouchEnd, { passive: true });
+    window.addEventListener("keydown", handleKeyDown);
+
+    return () => {
+      gsap.killTweensOf(animatorRef.current);
+      clearLockTimeout();
+      if (wheelResetTimeoutRef.current) clearTimeout(wheelResetTimeoutRef.current);
+      ctx.revert();
+      window.removeEventListener("wheel", handleWheel);
+      window.removeEventListener("touchstart", handleTouchStart);
+      window.removeEventListener("touchend", handleTouchEnd);
+      window.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [reducedMotion, goToScene, clearLockTimeout]);
 
   // Reduced motion fallback (native stacked scroll)
   if (reducedMotion) {
@@ -368,26 +575,21 @@ export default function ScrollExperience({
     );
   }
 
-  // Native 600vh Scroll Track + Sticky 100vh Stage (continuous scrub on every scroll pixel)
+  // Single-Stage Locked Viewport — only left copy, right dialogue box, background numeral & 3D pose flip
   return (
     <div
       ref={containerRef}
       id="experience-container"
-      className="relative w-full"
-      style={{ height: `${TOTAL_SCENES * 100}vh` }}
+      className="relative w-full h-screen overflow-hidden select-none"
     >
-      {/* Sticky Viewport Stage */}
-      <div
-        ref={stageRef}
-        className="sticky top-0 w-full h-screen overflow-hidden"
-      >
-        {/* Dynamic Khadi / Espresso Noir Stage Background */}
+      <div ref={stageRef} className="w-full h-full overflow-hidden relative">
+        {/* Khadi / Espresso Noir Stage Background */}
         <div
           ref={stageBgRef}
           className="absolute inset-0 w-full h-full bg-[#DED9D0] dark:bg-[#18120D] -z-30 transition-colors duration-500"
         />
 
-        {/* Persistent 3D Living Architectural Diorama Canvas (reads live ref every frame) */}
+        {/* Persistent 3D Living Architectural Diorama Canvas */}
         <AmbientSpatialCanvas className="z-0" scrollProgressRef={scrollProgressRef} />
 
         {/* Scene Composition Layers */}

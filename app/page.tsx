@@ -28,18 +28,8 @@ export default function HomePage() {
     const clamped = Math.max(0, Math.min(SCENES.length - 1, index));
     setActiveScene(clamped);
 
-    // Smoothly scroll the native scroll container so URL/scrollbar/scrub stay 100% in sync
-    if (typeof window !== "undefined") {
-      const expEl = document.getElementById("experience-container");
-      if (expEl) {
-        const maxScroll = Math.max(0, expEl.offsetHeight - window.innerHeight);
-        if (maxScroll > 0) {
-          const targetTop = expEl.offsetTop + (clamped / (SCENES.length - 1)) * maxScroll;
-          window.scrollTo({ top: targetTop, behavior: "smooth" });
-          return;
-        }
-      }
-      // Reduced-motion stacked fallback
+    // Reduced-motion stacked fallback (when the locked stage is inactive)
+    if (typeof window !== "undefined" && !document.getElementById("experience-container")) {
       const section = document.querySelector(`[data-scene-index="${clamped}"]`);
       section?.scrollIntoView({ behavior: "smooth", block: "start" });
     }
