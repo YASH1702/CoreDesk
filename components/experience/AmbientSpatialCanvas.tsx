@@ -6,17 +6,19 @@ import * as THREE from "three";
 interface AmbientSpatialCanvasProps {
   className?: string;
   scrollProgress?: number;
+  scrollProgressRef?: React.MutableRefObject<number>;
 }
 
 export default function AmbientSpatialCanvas({
   className = "",
   scrollProgress = 0,
+  scrollProgressRef: externalScrollProgressRef,
 }: AmbientSpatialCanvasProps) {
   const mountRef = useRef<HTMLDivElement>(null);
-  const scrollProgressRef = useRef(scrollProgress);
+  const internalScrollProgressRef = useRef(scrollProgress);
 
   useEffect(() => {
-    scrollProgressRef.current = scrollProgress;
+    internalScrollProgressRef.current = scrollProgress;
   }, [scrollProgress]);
 
   useEffect(() => {
@@ -1052,7 +1054,10 @@ export default function AmbientSpatialCanvas({
       if (!isTabVisible) return;
 
       const elapsedTime = clock.getElapsedTime();
-      const p = Math.max(0, Math.min(1, scrollProgressRef.current));
+      const rawProgress = externalScrollProgressRef
+        ? externalScrollProgressRef.current
+        : internalScrollProgressRef.current;
+      const p = Math.max(0, Math.min(1, rawProgress));
 
       currentMouseX += (targetMouseX - currentMouseX) * 0.065;
       currentMouseY += (targetMouseY - currentMouseY) * 0.065;

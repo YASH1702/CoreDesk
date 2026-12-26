@@ -2,19 +2,30 @@
 
 import React from "react";
 
+interface TopographicContourWavesProps {
+  scrollProgress?: number;
+}
+
 /**
  * TopographicContourWaves
  * Faint mathematical elevation contour curves inspired by Swiss watch guilloché
- * and cartographic contours. Provides fluid organic depth behind the stage.
+ * and cartographic contours. Provides fluid organic depth behind the stage
+ * with continuous scroll-linked elevation drift.
  */
-export function TopographicContourWaves() {
+export function TopographicContourWaves({ scrollProgress = 0 }: TopographicContourWavesProps) {
+  const driftY = -scrollProgress * 65;
+  const driftScale = 1 + scrollProgress * 0.08;
+
   return (
     <div
       aria-hidden="true"
       className="pointer-events-none fixed inset-0 z-[1] overflow-hidden select-none"
     >
       <svg
-        className="w-full h-full object-cover opacity-100 text-[#37261A] dark:text-[#F5F2EB]"
+        className="w-full h-full object-cover opacity-100 text-[#37261A] dark:text-[#F5F2EB] will-change-transform"
+        style={{
+          transform: `translate3d(0, ${driftY}px, 0) scale(${driftScale})`,
+        }}
         viewBox="0 0 1440 900"
         fill="none"
         xmlns="http://www.w3.org/2000/svg"

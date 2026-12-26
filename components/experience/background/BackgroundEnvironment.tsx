@@ -8,6 +8,7 @@ import LiveTelemetryRibbon from "./LiveTelemetryRibbon";
 
 export interface BackgroundEnvironmentProps {
   activeScene?: number;
+  scrollProgress?: number;
   enableGrain?: boolean;
   enableCadGrid?: boolean;
   enableWatermark?: boolean;
@@ -25,6 +26,7 @@ export interface BackgroundEnvironmentProps {
  */
 export function BackgroundEnvironment({
   activeScene = 0,
+  scrollProgress = 0,
   enableGrain = true,
   enableCadGrid = false,
   enableWatermark = true,
@@ -34,10 +36,10 @@ export function BackgroundEnvironment({
   return (
     <>
       {/* Topographic Contour Elevation Waves (Deep background) */}
-      {enableTopography && <TopographicContourWaves />}
+      {enableTopography && <TopographicContourWaves scrollProgress={scrollProgress} />}
 
       {/* Kinetic Ghost Watermark Numerals (Parallax scale) */}
-      {enableWatermark && <GhostWatermarkNumerals activeScene={activeScene} />}
+      {enableWatermark && <GhostWatermarkNumerals activeScene={activeScene} scrollProgress={scrollProgress} />}
 
       {/* Tactile Khadi Paper / Linen Micro-Grain Texture */}
       {enableGrain && <NoiseGrainOverlay />}

@@ -20,18 +20,35 @@ export default function HomePage() {
   const [scrollProgress, setScrollProgress] = useState(0);
 
   const handleSceneChange = useCallback((sceneIndex: number, progress: number) => {
-    setActiveScene(sceneIndex);
+    setActiveScene((prev) => (prev === sceneIndex ? prev : sceneIndex));
     setScrollProgress(progress);
   }, []);
 
   const handleSelectScene = useCallback((index: number) => {
-    setActiveScene(index);
+    const clamped = Math.max(0, Math.min(SCENES.length - 1, index));
+    setActiveScene(clamped);
+
+    // Smoothly scroll the native scroll container so URL/scrollbar/scrub stay 100% in sync
+    if (typeof window !== "undefined") {
+      const expEl = document.getElementById("experience-container");
+      if (expEl) {
+        const maxScroll = Math.max(0, expEl.offsetHeight - window.innerHeight);
+        if (maxScroll > 0) {
+          const targetTop = expEl.offsetTop + (clamped / (SCENES.length - 1)) * maxScroll;
+          window.scrollTo({ top: targetTop, behavior: "smooth" });
+          return;
+        }
+      }
+      // Reduced-motion stacked fallback
+      const section = document.querySelector(`[data-scene-index="${clamped}"]`);
+      section?.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
   }, []);
 
   return (
     <div className="relative w-full min-h-screen overflow-x-clip bg-[#DED9D0] dark:bg-[#18120D] text-[#1E1E1E] dark:text-[#F5F2EB] transition-colors duration-500 selection:bg-[#37261A] selection:text-[#F5F2EB]">
       {/* Luxury Architectural Background Suite (Tactile Paper Grain, Watermark Numerals, Topography, Live Telemetry) */}
-      <BackgroundEnvironment activeScene={activeScene} />
+      <BackgroundEnvironment activeScene={activeScene} scrollProgress={scrollProgress} />
 
       {/* Interactive Cursor Ambient Spotlight (Luminous Refraction Follower) */}
       <AmbientCursorSpotlight />
