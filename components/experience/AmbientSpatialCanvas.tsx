@@ -1048,6 +1048,7 @@ export default function AmbientSpatialCanvas({
     document.addEventListener("visibilitychange", handleVisibilityChange);
 
     const clamp01 = (v: number) => Math.max(0, Math.min(1, v));
+    let smoothedP = 0;
 
     const animate = () => {
       animationFrameId = requestAnimationFrame(animate);
@@ -1057,10 +1058,14 @@ export default function AmbientSpatialCanvas({
       const rawProgress = externalScrollProgressRef
         ? externalScrollProgressRef.current
         : internalScrollProgressRef.current;
-      const p = Math.max(0, Math.min(1, rawProgress));
+      const targetP = Math.max(0, Math.min(1, rawProgress));
+      // Silky inertia smoothing so character walks, turns, and camera glides are easy to follow
+      smoothedP += (targetP - smoothedP) * 0.06;
+      if (Math.abs(targetP - smoothedP) < 0.0005) smoothedP = targetP;
+      const p = smoothedP;
 
-      currentMouseX += (targetMouseX - currentMouseX) * 0.065;
-      currentMouseY += (targetMouseY - currentMouseY) * 0.065;
+      currentMouseX += (targetMouseX - currentMouseX) * 0.045;
+      currentMouseY += (targetMouseY - currentMouseY) * 0.045;
 
       // Always update scene diorama poses so the 3D scene stays in sync even when OS reduced-motion is enabled
       {
@@ -1150,13 +1155,13 @@ export default function AmbientSpatialCanvas({
 
         // Living coffee steam & plant sway
         steamParticles.forEach((sp, i) => {
-          sp.position.y = 0.82 + ((elapsedTime * 0.08 + i * 0.05) % 0.18);
-          sp.position.x = 0.72 + Math.sin(elapsedTime * 2.0 + i) * 0.012;
+          sp.position.y = 0.82 + ((elapsedTime * 0.045 + i * 0.05) % 0.18);
+          sp.position.x = 0.72 + Math.sin(elapsedTime * 1.2 + i) * 0.012;
           (sp.material as THREE.MeshBasicMaterial).opacity = Math.max(0, 0.25 - (sp.position.y - 0.82) * 1.2);
         });
 
         plantLeaves.forEach((leaf, i) => {
-          leaf.rotation.z = 0.3 + Math.sin(elapsedTime * 1.6 + i * 1.2) * 0.04;
+          leaf.rotation.z = 0.3 + Math.sin(elapsedTime * 1.0 + i * 1.2) * 0.04;
         });
 
         // =====================================================================
@@ -1181,9 +1186,9 @@ export default function AmbientSpatialCanvas({
           specZ = 0.35;
           specRotY = 0;
           const typingAmp = (1.0 - t01) * 0.04;
-          specArmLX = THREE.MathUtils.lerp(0.65, 0.40, t01) + Math.sin(elapsedTime * 4.0) * typingAmp;
+          specArmLX = THREE.MathUtils.lerp(0.65, 0.40, t01) + Math.sin(elapsedTime * 2.4) * typingAmp;
           specArmLZ = THREE.MathUtils.lerp(0.20, 0.15, t01);
-          specArmRX = THREE.MathUtils.lerp(0.65, 0.40, t01) + Math.cos(elapsedTime * 4.5) * typingAmp;
+          specArmRX = THREE.MathUtils.lerp(0.65, 0.40, t01) + Math.cos(elapsedTime * 2.7) * typingAmp;
           specArmRZ = THREE.MathUtils.lerp(-0.20, -0.15, t01);
           specHeadY = THREE.MathUtils.lerp(0, -0.45, t01);
         } else if (p <= 0.40) {
@@ -1201,7 +1206,7 @@ export default function AmbientSpatialCanvas({
           specX = 0.0;
           specZ = 1.38; // FRONT BORDER LINE
           specRotY = 0;
-          const sway = Math.sin(elapsedTime * 3.5) * 0.04 * t23;
+          const sway = Math.sin(elapsedTime * 2.0) * 0.04 * t23;
           specArmLX = THREE.MathUtils.lerp(0.08, -2.5, t23) + sway;
           specArmLZ = THREE.MathUtils.lerp(0.06, 0.35, t23);
           specArmRX = THREE.MathUtils.lerp(0.08, -2.5, t23) + sway;
@@ -1276,7 +1281,7 @@ export default function AmbientSpatialCanvas({
           leadX = 0.75;
           leadZ = 1.35; // FRONT BORDER LINE
           leadRotY = 0;
-          const sway = Math.sin(elapsedTime * 3.5 + 1) * 0.04 * t23;
+          const sway = Math.sin(elapsedTime * 2.0 + 1) * 0.04 * t23;
           leadArmLX = THREE.MathUtils.lerp(0.08, -2.5, t23) + sway;
           leadArmLZ = THREE.MathUtils.lerp(0.06, 0.35, t23);
           leadArmRX = THREE.MathUtils.lerp(0.12, -2.5, t23) + sway;
@@ -1371,7 +1376,7 @@ export default function AmbientSpatialCanvas({
           custX = -0.75;
           custZ = 1.35; // FRONT BORDER LINE
           custRotY = 0;
-          const sway = Math.sin(elapsedTime * 3.5 + 2) * 0.04 * t23;
+          const sway = Math.sin(elapsedTime * 2.0 + 2) * 0.04 * t23;
           custArmLX = THREE.MathUtils.lerp(0.08, -2.5, t23) + sway;
           custArmLZ = THREE.MathUtils.lerp(0.06, 0.35, t23);
           custArmRX = THREE.MathUtils.lerp(0.08, -2.5, t23) + sway;
@@ -1449,18 +1454,18 @@ export default function AmbientSpatialCanvas({
           barMesh1.scale.y = Math.min(1, ctrlProg * 1.2);
           barMesh2.scale.y = Math.min(1, ctrlProg * 1.1);
           barMesh3.scale.y = Math.min(1, ctrlProg * 1.0);
-          tickerRing.rotation.z = elapsedTime * 0.4;
+          tickerRing.rotation.z = elapsedTime * 0.22;
 
           controlDataBgGroup.scale.setScalar(Math.max(0.001, ctrlProg));
           dataBars.forEach((b) => {
-            const dynamicH = b.baseHeight + Math.sin(elapsedTime * b.speed + b.phase) * (b.baseHeight * 0.42);
+            const dynamicH = b.baseHeight + Math.sin(elapsedTime * b.speed * 0.55 + b.phase) * (b.baseHeight * 0.42);
             b.mesh.scale.y = Math.max(0.1, dynamicH);
             b.mesh.position.y = (b.mesh.scale.y * 0.5) - 0.7;
           });
 
           dataScatterNodes.forEach((node, i) => {
-            node.position.y = 0.3 + Math.sin(elapsedTime * 2.5 + i) * 0.12;
-            node.rotation.y = elapsedTime * 1.2 + i;
+            node.position.y = 0.3 + Math.sin(elapsedTime * 1.4 + i) * 0.12;
+            node.rotation.y = elapsedTime * 0.65 + i;
           });
         } else {
           controlPillarGroup.scale.setScalar(0.001);
@@ -1475,27 +1480,27 @@ export default function AmbientSpatialCanvas({
           systemArchitectureBgGroup.scale.setScalar(Math.max(0.001, sysProg));
 
           archPackets.forEach((pkt) => {
-            const t = (elapsedTime * pkt.speed + pkt.offset) % 1.0;
+            const t = (elapsedTime * pkt.speed * 0.55 + pkt.offset) % 1.0;
             pkt.mesh.position.x = THREE.MathUtils.lerp(pkt.start.x, pkt.end.x, t);
             pkt.mesh.position.y = THREE.MathUtils.lerp(pkt.start.y, pkt.end.y, t);
             pkt.mesh.position.z = 0.05;
           });
 
           conduitMat.opacity = sysProg * 0.9;
-          conduitMat.emissiveIntensity = 0.2 + sysProg * 0.6 + Math.sin(elapsedTime * 4.0) * 0.3;
+          conduitMat.emissiveIntensity = 0.2 + sysProg * 0.6 + Math.sin(elapsedTime * 2.2) * 0.25;
 
           moduleGlyphs.forEach((g, i) => {
             g.scale.setScalar(sysProg);
-            g.position.y = 0.2 + Math.sin(elapsedTime * 2.0 + i) * 0.08;
-            g.rotation.y = elapsedTime * 0.8 + i;
+            g.position.y = 0.2 + Math.sin(elapsedTime * 1.2 + i) * 0.08;
+            g.rotation.y = elapsedTime * 0.45 + i;
           });
 
-          const packetT1 = (elapsedTime * 0.8) % 1.0;
+          const packetT1 = (elapsedTime * 0.42) % 1.0;
           packetNode1.position.x = THREE.MathUtils.lerp(-0.75, 0.65, packetT1);
           packetNode1.position.z = THREE.MathUtils.lerp(0.45, -0.3, packetT1);
           packetNode1.position.y = 0.02;
 
-          const packetT2 = (elapsedTime * 0.9 + 0.5) % 1.0;
+          const packetT2 = (elapsedTime * 0.48 + 0.5) % 1.0;
           packetNode2.position.x = THREE.MathUtils.lerp(0.65, 1.45, packetT2);
           packetNode2.position.z = THREE.MathUtils.lerp(-0.3, -0.75, packetT2);
           packetNode2.position.y = 0.02;

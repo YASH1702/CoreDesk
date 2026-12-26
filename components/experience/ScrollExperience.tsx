@@ -129,7 +129,8 @@ export default function ScrollExperience({
     return null;
   };
 
-  // Reduced motion tunes animation intensity instead of bypassing the single-stage viewport & 3D diorama
+  // Decoupled single-stage stepper engine with calm, cinematic pacing so every
+  // flip transition and 3D character movement reads smoothly and clearly.
   const goToScene = useCallback(
     (targetIndex: number, customDuration?: number, force = false) => {
       const target = Math.max(0, Math.min(MAX_SCENE, targetIndex));
@@ -138,7 +139,7 @@ export default function ScrollExperience({
       const masterTl = masterTlRef.current;
       if (!masterTl) return;
 
-      const duration = customDuration ?? (reducedMotion ? 0.35 : 0.95);
+      const duration = customDuration ?? (reducedMotion ? 1.15 : 1.95);
 
       clearLockTimeout();
       isLockedRef.current = true;
@@ -152,7 +153,7 @@ export default function ScrollExperience({
       gsap.to(animatorRef.current, {
         time: targetTime,
         duration,
-        ease: reducedMotion ? "power2.out" : "power2.inOut",
+        ease: "power2.inOut",
         onUpdate: () => {
           const t = animatorRef.current.time;
           masterTl.time(t);
@@ -173,7 +174,7 @@ export default function ScrollExperience({
           lockTimeoutRef.current = setTimeout(() => {
             isLockedRef.current = false;
             wheelDeltaAccumRef.current = 0;
-          }, reducedMotion ? 80 : 160);
+          }, reducedMotion ? 140 : 220);
         },
       });
     },
@@ -291,7 +292,8 @@ export default function ScrollExperience({
 
         const base = i * 1.0;
 
-        // --- OUTGOING SCENE FLIP OUT (base + 0.04 -> base + 0.44) ---
+        // --- OUTGOING SCENE FLIP OUT (base + 0.02 -> base + 0.38) ---
+        // Leaves a brief visual breathing window (0.38 -> 0.50) so the 3D character movement reads clearly
         const exitHead = q(fromLayer, `[class*='scene-${fromCfg.prefix}-head-line-']`);
         if (exitHead) {
           masterTl.to(
@@ -303,12 +305,12 @@ export default function ScrollExperience({
               opacity: 0,
               transformPerspective: 1200,
               transformOrigin: "left center",
-              duration: 0.34,
+              duration: 0.3,
               ease: "power2.in",
-              stagger: 0.04,
+              stagger: 0.035,
               immediateRender: false,
             },
-            base + 0.04
+            base + 0.02
           );
         }
 
@@ -322,12 +324,12 @@ export default function ScrollExperience({
               opacity: 0,
               transformPerspective: 1200,
               transformOrigin: "left center",
-              duration: 0.3,
+              duration: 0.28,
               ease: "power2.in",
               stagger: 0.03,
               immediateRender: false,
             },
-            base + 0.06
+            base + 0.04
           );
         }
 
@@ -342,11 +344,11 @@ export default function ScrollExperience({
               opacity: 0,
               transformPerspective: 1400,
               transformOrigin: "center center",
-              duration: 0.36,
+              duration: 0.34,
               ease: "power2.in",
               immediateRender: false,
             },
-            base + 0.04
+            base + 0.02
           );
         }
 
@@ -354,17 +356,17 @@ export default function ScrollExperience({
         if (exitGlow) {
           masterTl.to(
             exitGlow,
-            { scale: 0.85, opacity: 0, duration: 0.28, ease: "power2.in", immediateRender: false },
-            base + 0.04
+            { scale: 0.85, opacity: 0, duration: 0.26, ease: "power2.in", immediateRender: false },
+            base + 0.02
           );
         }
 
-        masterTl.to(fromLayer, { opacity: 0, duration: 0.1, immediateRender: false }, base + 0.36);
+        masterTl.to(fromLayer, { opacity: 0, duration: 0.1, immediateRender: false }, base + 0.32);
         masterTl.set(fromLayer, { pointerEvents: "none", zIndex: 10 }, base + 0.42);
 
-        // --- INCOMING SCENE FLIP IN (base + 0.42 -> base + 0.92) ---
-        masterTl.set(toLayer, { pointerEvents: "auto", zIndex: 20 }, base + 0.42);
-        masterTl.to(toLayer, { opacity: 1, duration: 0.12, immediateRender: false }, base + 0.42);
+        // --- INCOMING SCENE FLIP IN (base + 0.48 -> base + 0.96) ---
+        masterTl.set(toLayer, { pointerEvents: "auto", zIndex: 20 }, base + 0.48);
+        masterTl.to(toLayer, { opacity: 1, duration: 0.14, immediateRender: false }, base + 0.48);
 
         const enterHead = q(toLayer, `[class*='scene-${toCfg.prefix}-head-line-']`);
         if (enterHead) {
@@ -375,12 +377,12 @@ export default function ScrollExperience({
               x: 0,
               rotationY: 0,
               opacity: 1,
-              duration: 0.4,
+              duration: 0.42,
               ease: "power3.out",
-              stagger: 0.05,
+              stagger: 0.055,
               immediateRender: false,
             },
-            base + 0.44
+            base + 0.50
           );
         }
 
@@ -394,12 +396,12 @@ export default function ScrollExperience({
               rotationY: 0,
               scale: 1,
               opacity: 1,
-              duration: 0.36,
+              duration: 0.38,
               ease: "power3.out",
-              stagger: 0.04,
+              stagger: 0.045,
               immediateRender: false,
             },
-            base + 0.46
+            base + 0.52
           );
         }
 
@@ -412,11 +414,11 @@ export default function ScrollExperience({
               scale: 1,
               y: 0,
               opacity: 1,
-              duration: 0.44,
+              duration: 0.46,
               ease: "power3.out",
               immediateRender: false,
             },
-            base + 0.42
+            base + 0.48
           );
         }
 
@@ -424,8 +426,8 @@ export default function ScrollExperience({
         if (enterGlow) {
           masterTl.to(
             enterGlow,
-            { scale: 1, opacity: 1, duration: 0.4, ease: "power2.out", immediateRender: false },
-            base + 0.44
+            { scale: 1, opacity: 1, duration: 0.42, ease: "power2.out", immediateRender: false },
+            base + 0.50
           );
         }
 
@@ -439,12 +441,12 @@ export default function ScrollExperience({
                 y: 0,
                 scale: 1,
                 opacity: 1,
-                duration: 0.24,
+                duration: 0.26,
                 ease: "power2.out",
-                stagger: toCfg.prefix === "system" ? 0.025 : 0.045,
+                stagger: toCfg.prefix === "system" ? 0.028 : 0.048,
                 immediateRender: false,
               },
-              base + 0.56
+              base + 0.62
             );
           }
         }

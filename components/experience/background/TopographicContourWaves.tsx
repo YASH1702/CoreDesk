@@ -22,7 +22,7 @@ export function TopographicContourWaves({ scrollProgress = 0 }: TopographicConto
       className="pointer-events-none fixed inset-0 z-[1] overflow-hidden select-none"
     >
       <svg
-        className="w-full h-full object-cover opacity-100 text-[#37261A] dark:text-[#F5F2EB] will-change-transform transition-transform duration-700 ease-out"
+        className="w-full h-full object-cover opacity-100 text-[#37261A] dark:text-[#F5F2EB] will-change-transform transition-transform duration-[1500ms] ease-out"
         style={{
           transform: `translate3d(0, ${driftY}px, 0) scale(${driftScale})`,
         }}

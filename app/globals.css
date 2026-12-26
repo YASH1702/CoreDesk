@@ -207,7 +207,7 @@ html.dark ::-webkit-scrollbar-thumb:hover {
 }
 
 .watermark-numeral-flip {
-  animation: watermarkFlipIn 650ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation: watermarkFlipIn 1150ms cubic-bezier(0.22, 1, 0.36, 1) both;
   transform-origin: center center;
 }
 
@@ -222,6 +222,6 @@ html.dark ::-webkit-scrollbar-thumb:hover {
 
 @media (prefers-reduced-motion: reduce) {
   .watermark-numeral-flip {
-    animation: watermarkFadeIn 320ms ease-out both;
+    animation: watermarkFadeIn 850ms ease-out both;
   }
 }
