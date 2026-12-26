@@ -39,13 +39,13 @@ export default function Footer() {
                 </Link>
               </li>
               <li>
-                <Link href="/#services" className="text-[#5D5A56] dark:text-[#A0A8B8] hover:text-[#C69A4B] transition-colors font-medium">
-                  Services Catalog
+                <Link href="/dashboard/staff" className="text-[#5D5A56] dark:text-[#A0A8B8] hover:text-[#C69A4B] transition-colors font-medium">
+                  Staff Agenda
                 </Link>
               </li>
               <li>
-                <Link href="/#pricing" className="text-[#5D5A56] dark:text-[#A0A8B8] hover:text-[#C69A4B] transition-colors font-medium">
-                  Pricing Plans
+                <Link href="/dashboard/customer" className="text-[#5D5A56] dark:text-[#A0A8B8] hover:text-[#C69A4B] transition-colors font-medium">
+                  Customer Portal
                 </Link>
               </li>
             </ul>

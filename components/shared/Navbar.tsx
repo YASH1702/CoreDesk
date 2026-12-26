@@ -50,17 +50,14 @@ export default function Navbar() {
 
         {/* Desktop Nav Links */}
         <nav className="hidden md:flex items-center gap-8 text-xs font-bold uppercase tracking-wider">
-          <Link href="/#services" className="text-[#5D5A56] dark:text-[#A0A8B8] hover:text-[#2A2927] dark:hover:text-[#F8F7F3] transition-colors">
-            Services
+          <Link href="/" className="text-[#5D5A56] dark:text-[#A0A8B8] hover:text-[#2A2927] dark:hover:text-[#F8F7F3] transition-colors">
+            Experience
           </Link>
-          <Link href="/#workflow" className="text-[#5D5A56] dark:text-[#A0A8B8] hover:text-[#2A2927] dark:hover:text-[#F8F7F3] transition-colors">
-            Workflow
+          <Link href="/dashboard/admin" className="text-[#5D5A56] dark:text-[#A0A8B8] hover:text-[#2A2927] dark:hover:text-[#F8F7F3] transition-colors">
+            Admin Console
           </Link>
-          <Link href="/#pricing" className="text-[#5D5A56] dark:text-[#A0A8B8] hover:text-[#2A2927] dark:hover:text-[#F8F7F3] transition-colors">
-            Pricing
-          </Link>
-          <Link href="/#faq" className="text-[#5D5A56] dark:text-[#A0A8B8] hover:text-[#2A2927] dark:hover:text-[#F8F7F3] transition-colors">
-            FAQ
+          <Link href="/dashboard/staff" className="text-[#5D5A56] dark:text-[#A0A8B8] hover:text-[#2A2927] dark:hover:text-[#F8F7F3] transition-colors">
+            Staff Portal
           </Link>
           <Link href="/book" className="text-[#B7863D] dark:text-[#E8D7B2] hover:text-[#C69A4B] font-bold transition-colors flex items-center gap-1.5">
             <Calendar className="w-4 h-4" /> Live Booking Demo
@@ -139,25 +136,25 @@ export default function Navbar() {
             className="md:hidden glass-panel border-b border-[#DDD6C9] dark:border-[#27314A] px-4 py-6 space-y-4 bg-[#FFFCF7]/95 dark:bg-[#0B0E17]/95"
           >
             <Link
-              href="/#services"
+              href="/"
               onClick={() => setMobileMenuOpen(false)}
               className="block text-xs font-bold uppercase tracking-wider text-[#2A2927] dark:text-[#F8F7F3]"
             >
-              Services
+              Experience
             </Link>
             <Link
-              href="/#workflow"
+              href="/dashboard/admin"
               onClick={() => setMobileMenuOpen(false)}
               className="block text-xs font-bold uppercase tracking-wider text-[#2A2927] dark:text-[#F8F7F3]"
             >
-              Workflow
+              Admin Console
             </Link>
             <Link
-              href="/#pricing"
+              href="/dashboard/staff"
               onClick={() => setMobileMenuOpen(false)}
               className="block text-xs font-bold uppercase tracking-wider text-[#2A2927] dark:text-[#F8F7F3]"
             >
-              Pricing
+              Staff Portal
             </Link>
             <Link
               href="/book"

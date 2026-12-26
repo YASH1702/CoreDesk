@@ -6,7 +6,7 @@ import { Sparkles, ArrowRight, TrendingUp, Calendar, Users, ShieldCheck, Activit
 import { SCENES } from "@/constants/motion";
 import { MagneticWrapper } from "@/components/shared/MagneticWrapper";
 
-export default function BusinessScene() {
+export default function BusinessScene({ onExplore }: { onExplore?: () => void }) {
   const sceneData = SCENES.find((s) => s.id === "business");
   const [slots, setSlots] = useState(18);
   const revenue = 124500 + (slots - 18) * 6500;
@@ -17,7 +17,7 @@ export default function BusinessScene() {
   };
 
   return (
-    <div className="w-full h-full min-h-screen flex items-center justify-between px-6 sm:px-10 lg:px-14 xl:px-20 py-20 relative overflow-hidden">
+    <div className="w-full min-h-full flex items-center justify-between px-6 sm:px-10 lg:px-14 xl:px-20 pt-24 pb-28 sm:py-20 relative">
       {/* Subtle Architectural Grid Hairlines (Editorial Reference) */}
       <div className="absolute inset-0 pointer-events-none grid grid-cols-4 max-w-7xl mx-auto px-6 sm:px-10 lg:px-14 xl:px-20 opacity-20">
         <div className="border-r border-[#C8C1B4]/50 h-full" />
@@ -31,14 +31,14 @@ export default function BusinessScene() {
         <div className="w-full lg:w-[420px] xl:w-[460px] flex flex-col items-start text-left flex-shrink-0 pointer-events-auto">
           {/* Category Label */}
           <div className="scene-business-label flex items-center gap-3.5 mb-6 sm:mb-8 will-change-transform">
-            <div className="w-9 h-[1.5px] bg-[#37261A]" />
-            <span className="text-[11px] uppercase tracking-[0.28em] font-extrabold text-[#37261A]">
+            <div className="w-9 h-[1.5px] bg-[#37261A] dark:bg-[#8AA2BA]" />
+            <span className="text-[11px] uppercase tracking-[0.28em] font-extrabold text-[#37261A] dark:text-[#8AA2BA]">
               {sceneData?.number} — {sceneData?.label}
             </span>
           </div>
 
           {/* Primary Editorial Kinetic Headline with Masked Line Wrappers */}
-          <h1 className="scene-business-headline text-4xl sm:text-5xl lg:text-6xl xl:text-7xl font-extrabold tracking-tight text-[#1E1E1E] leading-[1.06] mb-6 sm:mb-8 max-w-xl">
+          <h1 className="scene-business-headline text-4xl sm:text-5xl lg:text-6xl xl:text-7xl font-extrabold tracking-tight text-[#1E1E1E] dark:text-[#F5F2EB] leading-[1.06] mb-6 sm:mb-8 max-w-xl">
             <span className="block overflow-hidden pb-1">
               <span className="scene-business-head-line-1 inline-block will-change-transform">
                 YOUR BUSINESS,
@@ -46,7 +46,7 @@ export default function BusinessScene() {
             </span>
             <span className="block overflow-hidden pt-1">
               <span className="scene-business-head-line-2 inline-block will-change-transform">
-                <span className="text-[#37261A] relative inline-block">
+                <span className="text-[#37261A] dark:text-[#8AA2BA] relative inline-block">
                   BEAUTIFULLY
                 </span>{" "}
                 CONNECTED.
@@ -55,14 +55,14 @@ export default function BusinessScene() {
           </h1>
 
           {/* Supporting Editorial Subline */}
-          <p className="scene-business-subline text-base sm:text-lg text-[#5D554A] max-w-md mb-6 sm:mb-8 leading-relaxed font-normal will-change-transform">
+          <p className="scene-business-subline text-base sm:text-lg text-[#5D554A] dark:text-[#C8C1B4] max-w-md mb-6 sm:mb-8 leading-relaxed font-normal will-change-transform">
             {sceneData?.subline}
           </p>
 
           {/* Editorial Architectural Meta Tags */}
-          <div className="scene-business-meta flex items-center gap-3.5 text-[11px] font-mono tracking-wider uppercase text-[#5D554A] mb-8 sm:mb-10 will-change-transform">
+          <div className="scene-business-meta flex items-center gap-3.5 text-[11px] font-mono tracking-wider uppercase text-[#5D554A] dark:text-[#AAA194] mb-8 sm:mb-10 will-change-transform">
             <span className="flex items-center gap-1.5">
-              <span className="w-1.5 h-1.5 rounded-full bg-[#37261A]" />
+              <span className="w-1.5 h-1.5 rounded-full bg-[#37261A] dark:bg-[#8AA2BA]" />
               Deterministic Engine
             </span>
             <span className="text-[#C8C1B4]">·</span>
@@ -85,9 +85,9 @@ export default function BusinessScene() {
             <MagneticWrapper strength={0.25} radius={40}>
               <Link
                 href="/login"
-                className="px-7 py-3.5 rounded-full bg-[#FAF8F5]/70 hover:bg-[#FAF8F5]/90 backdrop-blur-2xl text-[#1E1E1E] border-2 border-[#37261A]/35 hover:border-[#37261A] font-semibold text-sm shadow-sm transition-all duration-300 flex items-center gap-2 cursor-pointer"
+                className="px-7 py-3.5 rounded-full bg-[#FAF8F5]/70 dark:bg-[#251D16]/80 hover:bg-[#FAF8F5]/90 dark:hover:bg-[#37261A] backdrop-blur-2xl text-[#1E1E1E] dark:text-[#F5F2EB] border-2 border-[#37261A]/35 dark:border-[#8AA2BA]/40 hover:border-[#37261A] dark:hover:border-[#8AA2BA] font-semibold text-sm shadow-sm transition-all duration-300 flex items-center gap-2 cursor-pointer"
               >
-                <ShieldCheck className="w-4 h-4 text-[#5D554A]" />
+                <ShieldCheck className="w-4 h-4 text-[#5D554A] dark:text-[#8AA2BA]" />
                 <span>Sign In</span>
               </Link>
             </MagneticWrapper>
@@ -183,14 +183,19 @@ export default function BusinessScene() {
       </div>
 
       {/* Scroll Down Cue */}
-      <div className="scene-business-scroll absolute bottom-6 sm:bottom-8 left-1/2 -translate-x-1/2 flex flex-col items-center gap-2 text-[#5D554A] pointer-events-auto select-none z-10 will-change-transform">
-        <span className="text-[10px] uppercase tracking-[0.25em] font-bold text-[#5D554A]">
+      <button
+        type="button"
+        onClick={onExplore}
+        aria-label="Scroll to next scene"
+        className="scene-business-scroll hidden md:flex absolute bottom-10 left-1/2 -translate-x-1/2 flex-col items-center gap-2 text-[#5D554A] dark:text-[#AAA194] hover:text-[#37261A] dark:hover:text-[#F5F2EB] pointer-events-auto select-none z-10 will-change-transform transition-colors cursor-pointer"
+      >
+        <span className="text-[10px] uppercase tracking-[0.25em] font-bold">
           Scroll to explore OS
         </span>
-        <div className="w-5 h-8 rounded-full border-2 border-[#C8C1B4] flex items-start justify-center p-1">
-          <div className="w-1 h-2 rounded-full bg-[#37261A] animate-bounce" />
+        <div className="w-5 h-8 rounded-full border-2 border-[#C8C1B4] dark:border-[#8AA2BA]/50 flex items-start justify-center p-1">
+          <div className="w-1 h-2 rounded-full bg-[#37261A] dark:bg-[#8AA2BA] animate-bounce" />
         </div>
-      </div>
+      </button>
     </div>
   );
 }

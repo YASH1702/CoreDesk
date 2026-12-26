@@ -50,7 +50,7 @@ export default function CustomerScene() {
   ];
 
   return (
-    <div className="w-full h-full min-h-screen flex items-center justify-between px-6 sm:px-10 lg:px-14 xl:px-20 py-20 relative overflow-hidden">
+    <div className="w-full min-h-full flex items-center justify-between px-6 sm:px-10 lg:px-14 xl:px-20 pt-24 pb-28 sm:py-20 relative">
       {/* Subtle Architectural Grid Hairlines (Editorial Reference) */}
       <div className="absolute inset-0 pointer-events-none grid grid-cols-4 max-w-7xl mx-auto px-6 sm:px-10 lg:px-14 xl:px-20 opacity-20">
         <div className="border-r border-[#C8C1B4]/50 h-full" />
@@ -64,14 +64,14 @@ export default function CustomerScene() {
         <div className="w-full lg:w-[420px] xl:w-[460px] flex flex-col items-start text-left flex-shrink-0 pointer-events-auto">
           {/* Category Label */}
           <div className="scene-customer-label flex items-center gap-3.5 mb-6 sm:mb-8 will-change-transform">
-            <div className="w-9 h-[1.5px] bg-[#37261A]" />
-            <span className="text-[11px] uppercase tracking-[0.28em] font-extrabold text-[#37261A]">
+            <div className="w-9 h-[1.5px] bg-[#37261A] dark:bg-[#8AA2BA]" />
+            <span className="text-[11px] uppercase tracking-[0.28em] font-extrabold text-[#37261A] dark:text-[#8AA2BA]">
               {sceneData?.number} — {sceneData?.label}
             </span>
           </div>
 
           {/* Primary Editorial Kinetic Headline with Masked Line Wrappers */}
-          <h1 className="scene-customer-headline text-4xl sm:text-5xl lg:text-6xl xl:text-7xl font-extrabold tracking-tight text-[#1E1E1E] leading-[1.06] mb-6 sm:mb-8 max-w-xl">
+          <h1 className="scene-customer-headline text-4xl sm:text-5xl lg:text-6xl xl:text-7xl font-extrabold tracking-tight text-[#1E1E1E] dark:text-[#F5F2EB] leading-[1.06] mb-6 sm:mb-8 max-w-xl">
             <span className="block overflow-hidden pb-1">
               <span className="scene-customer-head-line-1 inline-block will-change-transform">
                 BOOKING
@@ -83,21 +83,21 @@ export default function CustomerScene() {
               </span>
             </span>
             <span className="block overflow-hidden pt-1">
-              <span className="scene-customer-head-line-3 inline-block will-change-transform text-[#37261A]">
+              <span className="scene-customer-head-line-3 inline-block will-change-transform text-[#37261A] dark:text-[#8AA2BA]">
                 LIKE WORK.
               </span>
             </span>
           </h1>
 
           {/* Supporting Editorial Subline */}
-          <p className="scene-customer-subline text-base sm:text-lg text-[#5D554A] max-w-md mb-6 sm:mb-8 leading-relaxed font-normal will-change-transform">
+          <p className="scene-customer-subline text-base sm:text-lg text-[#5D554A] dark:text-[#C8C1B4] max-w-md mb-6 sm:mb-8 leading-relaxed font-normal will-change-transform">
             {sceneData?.subline}
           </p>
 
           {/* Architectural Meta Indicators */}
-          <div className="scene-customer-meta flex items-center gap-3.5 text-[11px] font-mono tracking-wider uppercase text-[#5D554A] mb-8 sm:mb-10 will-change-transform">
+          <div className="scene-customer-meta flex items-center gap-3.5 text-[11px] font-mono tracking-wider uppercase text-[#5D554A] dark:text-[#AAA194] mb-8 sm:mb-10 will-change-transform">
             <span className="flex items-center gap-1.5">
-              <Zap className="w-3.5 h-3.5 text-[#37261A]" />
+              <Zap className="w-3.5 h-3.5 text-[#37261A] dark:text-[#8AA2BA]" />
               Self-Serve Wizard
             </span>
             <span className="text-[#C8C1B4]">·</span>

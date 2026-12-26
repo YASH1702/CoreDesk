@@ -16,6 +16,14 @@ interface DateTimeStepProps {
   onPrev: () => void;
 }
 
+const getLocalDateString = () => {
+  const now = new Date();
+  const year = now.getFullYear();
+  const month = String(now.getMonth() + 1).padStart(2, "0");
+  const day = String(now.getDate()).padStart(2, "0");
+  return `${year}-${month}-${day}`;
+};
+
 export default function DateTimeStep({
   staffId,
   serviceDuration,
@@ -26,7 +34,8 @@ export default function DateTimeStep({
   onNext,
   onPrev,
 }: DateTimeStepProps) {
-  const [date, setDate] = useState(selectedDate || new Date().toISOString().split("T")[0]);
+  const todayStr = getLocalDateString();
+  const [date, setDate] = useState(selectedDate || todayStr);
   const [timeSlots, setTimeSlots] = useState<string[]>([]);
   const [loadingSlots, setLoadingSlots] = useState(false);
 
@@ -38,6 +47,9 @@ export default function DateTimeStep({
         const res = await fetchAvailableTimeSlots(staffId, date, serviceDuration, serviceId);
         if (res.success && res.availableSlots) {
           setTimeSlots(res.availableSlots);
+          if (selectedTimeSlot && !res.availableSlots.includes(selectedTimeSlot)) {
+            onSelect(date, "");
+          }
         } else {
           setTimeSlots(["09:00 AM", "10:30 AM", "01:00 PM", "02:30 PM", "04:00 PM"]);
         }
@@ -48,7 +60,7 @@ export default function DateTimeStep({
       }
     }
     loadSlots();
-  }, [date, staffId, serviceDuration]);
+  }, [date, staffId, serviceDuration, serviceId]);
 
   return (
     <motion.div
@@ -74,9 +86,13 @@ export default function DateTimeStep({
           </label>
           <input
             type="date"
-            min={new Date().toISOString().split("T")[0]}
+            min={todayStr}
             value={date}
-            onChange={(e) => setDate(e.target.value)}
+            onChange={(e) => {
+              const nextDate = e.target.value;
+              setDate(nextDate);
+              onSelect(nextDate, "");
+            }}
             className="w-full p-3 rounded-xl glass-input text-xs text-[#2A2927] dark:text-[#F8F7F3] font-bold"
           />
         </div>
@@ -89,6 +105,10 @@ export default function DateTimeStep({
 
           {loadingSlots ? (
             <div className="py-8 text-center text-xs text-[#5D5A56] dark:text-[#A0A8B8]">Calculating open slots...</div>
+          ) : timeSlots.length === 0 ? (
+            <div className="py-8 text-center text-xs text-[#5D5A56] dark:text-[#A0A8B8] rounded-xl border border-dashed border-[#DDD6C9] dark:border-[#27314A]">
+              No open slots remaining on {date}. Please choose another day.
+            </div>
           ) : (
             <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
               {timeSlots.map((slot, idx) => {

@@ -13,6 +13,7 @@ export function CustomCursor() {
 
   const mousePos = useRef({ x: -100, y: -100 });
   const ringPos = useRef({ x: -100, y: -100 });
+  const isVisibleRef = useRef(false);
   const rafId = useRef<number | null>(null);
 
   const [isVisible, setIsVisible] = useState(false);
@@ -38,7 +39,8 @@ export function CustomCursor() {
         dotRef.current.style.transform = `translate3d(${e.clientX}px, ${e.clientY}px, 0) translate(-50%, -50%)`;
       }
 
-      if (!isVisible) {
+      if (!isVisibleRef.current) {
+        isVisibleRef.current = true;
         setIsVisible(true);
         ringPos.current = { x: e.clientX, y: e.clientY };
       }
@@ -47,7 +49,7 @@ export function CustomCursor() {
       const target = e.target as HTMLElement | null;
       if (target) {
         const interactive = target.closest(
-          'a, button, [role="button"], select, label, [data-cursor="pointer"], .cursor-pointer, Link'
+          'a, button, [role="button"], select, label, [data-cursor="pointer"], .cursor-pointer'
         );
         setIsHovered(Boolean(interactive));
       }
@@ -55,8 +57,14 @@ export function CustomCursor() {
 
     const onMouseDown = () => setIsClicked(true);
     const onMouseUp = () => setIsClicked(false);
-    const onMouseLeave = () => setIsVisible(false);
-    const onMouseEnter = () => setIsVisible(true);
+    const onMouseLeave = () => {
+      isVisibleRef.current = false;
+      setIsVisible(false);
+    };
+    const onMouseEnter = () => {
+      isVisibleRef.current = true;
+      setIsVisible(true);
+    };
 
     // Fluid spring physics loop for the frosted glass follower ring
     const animate = () => {
@@ -86,7 +94,7 @@ export function CustomCursor() {
       document.documentElement.removeEventListener("mouseenter", onMouseEnter);
       if (rafId.current) cancelAnimationFrame(rafId.current);
     };
-  }, [isVisible]);
+  }, []);
 
   if (isTouch) return null;
 
@@ -95,12 +103,12 @@ export function CustomCursor() {
       aria-hidden="true"
       className="pointer-events-none fixed inset-0 z-[99999] overflow-hidden select-none"
     >
-      {/* Precision Core Dot (Zero lag, Dark Chocolate) */}
+      {/* Precision Core Dot (Zero lag, Dark Chocolate / Khadi in Dark) */}
       <div
         ref={dotRef}
-        className={`fixed top-0 left-0 rounded-full bg-[#37261A] transition-[width,height,opacity,background-color] duration-150 pointer-events-none will-change-transform ${
+        className={`fixed top-0 left-0 rounded-full bg-[#37261A] dark:bg-[#F5F2EB] transition-[width,height,opacity,background-color] duration-150 pointer-events-none will-change-transform ${
           isVisible ? "opacity-100" : "opacity-0"
-        } ${isHovered ? "w-2 h-2 bg-[#37261A]" : isClicked ? "w-2.5 h-2.5 bg-[#493323]" : "w-1.5 h-1.5"}`}
+        } ${isHovered ? "w-2 h-2 bg-[#37261A] dark:bg-[#8AA2BA]" : isClicked ? "w-2.5 h-2.5 bg-[#493323] dark:bg-[#F5F2EB]" : "w-1.5 h-1.5"}`}
         style={{
           boxShadow: "0 0 3px rgba(55, 38, 26, 0.5)",
         }}
@@ -113,10 +121,10 @@ export function CustomCursor() {
           isVisible ? "opacity-100" : "opacity-0"
         } ${
           isHovered
-            ? "w-12 h-12 border-2 border-[#37261A] bg-[#FAF8F5]/40 shadow-[0_4px_20px_rgba(55,38,26,0.18)]"
+            ? "w-12 h-12 border-2 border-[#37261A] dark:border-[#8AA2BA] bg-[#FAF8F5]/40 dark:bg-[#F5F2EB]/15 shadow-[0_4px_20px_rgba(55,38,26,0.18)]"
             : isClicked
-            ? "w-7 h-7 border-2 border-[#37261A]/80 bg-[#37261A]/10"
-            : "w-9 h-9 border border-[#37261A]/40 bg-[#FAF8F5]/20 shadow-[0_2px_10px_rgba(55,38,26,0.06)]"
+            ? "w-7 h-7 border-2 border-[#37261A]/80 dark:border-[#F5F2EB]/80 bg-[#37261A]/10 dark:bg-[#F5F2EB]/15"
+            : "w-9 h-9 border border-[#37261A]/40 dark:border-[#F5F2EB]/40 bg-[#FAF8F5]/20 dark:bg-[#F5F2EB]/5 shadow-[0_2px_10px_rgba(55,38,26,0.06)]"
         }`}
       />
     </div>

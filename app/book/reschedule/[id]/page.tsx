@@ -96,6 +96,7 @@ export default function ReschedulePage() {
               <label className="block text-xs font-semibold text-[#2A2927] mb-1.5">New Session Date</label>
               <input
                 type="date"
+                min={new Date().toISOString().split("T")[0]}
                 value={newDate}
                 onChange={(e) => setNewDate(e.target.value)}
                 required

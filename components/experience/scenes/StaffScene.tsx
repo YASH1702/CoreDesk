@@ -37,7 +37,7 @@ export function StaffScene() {
   ];
 
   return (
-    <div className="w-full h-full min-h-screen flex items-center justify-between px-6 sm:px-10 lg:px-14 xl:px-20 py-20 relative overflow-hidden">
+    <div className="w-full min-h-full flex items-center justify-between px-6 sm:px-10 lg:px-14 xl:px-20 pt-24 pb-28 sm:py-20 relative">
       {/* Subtle Architectural Grid Hairlines */}
       <div className="absolute inset-0 pointer-events-none grid grid-cols-4 max-w-7xl mx-auto px-6 sm:px-10 lg:px-14 xl:px-20 opacity-20">
         <div className="border-r border-[#C8C1B4]/50 h-full" />
@@ -51,14 +51,14 @@ export function StaffScene() {
         <div className="w-full lg:w-[420px] xl:w-[460px] flex flex-col items-start text-left flex-shrink-0 pointer-events-auto">
           {/* Category Label */}
           <div className="scene-staff-label flex items-center gap-3.5 mb-6 sm:mb-8 will-change-transform">
-            <div className="w-9 h-[1.5px] bg-[#37261A]" />
-            <span className="text-[11px] uppercase tracking-[0.28em] font-extrabold text-[#37261A]">
+            <div className="w-9 h-[1.5px] bg-[#37261A] dark:bg-[#8AA2BA]" />
+            <span className="text-[11px] uppercase tracking-[0.28em] font-extrabold text-[#37261A] dark:text-[#8AA2BA]">
               {sceneData?.number} — {sceneData?.label}
             </span>
           </div>
 
           {/* Primary Editorial Kinetic Headline with Masked Line Wrappers */}
-          <h1 className="scene-staff-headline text-4xl sm:text-5xl lg:text-6xl xl:text-7xl font-extrabold tracking-tight text-[#1E1E1E] leading-[1.06] mb-6 sm:mb-8 max-w-xl">
+          <h1 className="scene-staff-headline text-4xl sm:text-5xl lg:text-6xl xl:text-7xl font-extrabold tracking-tight text-[#1E1E1E] dark:text-[#F5F2EB] leading-[1.06] mb-6 sm:mb-8 max-w-xl">
             <span className="block overflow-hidden pb-1">
               <span className="scene-staff-head-line-1 inline-block will-change-transform">
                 YOUR TEAM
@@ -70,19 +70,19 @@ export function StaffScene() {
               </span>
             </span>
             <span className="block overflow-hidden pt-1">
-              <span className="scene-staff-head-line-3 inline-block will-change-transform text-[#37261A]">
+              <span className="scene-staff-head-line-3 inline-block will-change-transform text-[#37261A] dark:text-[#8AA2BA]">
                 OPERATION.
               </span>
             </span>
           </h1>
 
           {/* Supporting Subline */}
-          <p className="scene-staff-subline text-base sm:text-lg text-[#5D554A] max-w-md mb-6 sm:mb-8 leading-relaxed font-normal will-change-transform">
+          <p className="scene-staff-subline text-base sm:text-lg text-[#5D554A] dark:text-[#C8C1B4] max-w-md mb-6 sm:mb-8 leading-relaxed font-normal will-change-transform">
             {sceneData?.subline}
           </p>
 
           {/* Editorial Meta Tags */}
-          <div className="scene-staff-meta flex items-center gap-3.5 text-[11px] font-mono tracking-wider uppercase text-[#5D554A] mb-8 sm:mb-10 will-change-transform">
+          <div className="scene-staff-meta flex items-center gap-3.5 text-[11px] font-mono tracking-wider uppercase text-[#5D554A] dark:text-[#AAA194] mb-8 sm:mb-10 will-change-transform">
             <span className="flex items-center gap-1.5">
               <span className="w-1.5 h-1.5 rounded-full bg-[#16A34A]" />
               Live Sync

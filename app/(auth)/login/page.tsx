@@ -42,15 +42,28 @@ function LoginForm() {
     }
   };
 
-  const handleQuickLogin = (demoEmail: string, redirectPath: string) => {
+  const handleQuickLogin = async (demoEmail: string, redirectPath: string) => {
     setEmail(demoEmail);
     setPassword("password123");
-    signIn("credentials", { redirect: false, email: demoEmail, password: "password123" }).then((res) => {
-      if (!res?.error) {
+    setLoading(true);
+    setError("");
+    try {
+      const res = await signIn("credentials", {
+        redirect: false,
+        email: demoEmail,
+        password: "password123",
+      });
+      if (res?.error) {
+        setError("Demo account login failed. Please check credentials or database connectivity.");
+      } else {
         router.push(redirectPath);
         router.refresh();
       }
-    });
+    } catch {
+      setError("An unexpected error occurred during quick login.");
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (

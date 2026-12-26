@@ -10,7 +10,7 @@ export function PlatformScene() {
   const sceneData = SCENES.find((s) => s.id === "platform");
 
   return (
-    <div className="w-full h-full min-h-screen flex items-center justify-between px-6 sm:px-10 lg:px-14 xl:px-20 pt-20 pb-8 sm:pt-24 sm:pb-12 lg:pt-20 lg:pb-8 relative overflow-hidden bg-transparent">
+    <div className="w-full min-h-full flex items-center justify-between px-6 sm:px-10 lg:px-14 xl:px-20 pt-24 pb-28 sm:pt-24 sm:pb-14 lg:pt-20 lg:pb-12 relative bg-transparent">
       {/* Decorative Minimal Line */}
       <div className="absolute top-0 right-1/3 w-px h-28 bg-gradient-to-b from-[#37261A]/40 to-transparent pointer-events-none" />
 
@@ -22,28 +22,28 @@ export function PlatformScene() {
         <div className="w-full lg:w-[460px] xl:w-[500px] flex flex-col items-start text-left flex-shrink-0 pointer-events-auto">
           {/* Category Label */}
           <div className="scene-platform-label flex items-center gap-3.5 mb-2.5 sm:mb-3 will-change-transform">
-            <div className="w-9 h-[1.5px] bg-[#37261A]" />
-            <span className="text-[11px] uppercase tracking-[0.28em] font-extrabold text-[#37261A]">
+            <div className="w-9 h-[1.5px] bg-[#37261A] dark:bg-[#8AA2BA]" />
+            <span className="text-[11px] uppercase tracking-[0.28em] font-extrabold text-[#37261A] dark:text-[#8AA2BA]">
               {sceneData?.number} — {sceneData?.label}
             </span>
           </div>
 
           {/* Primary Editorial Kinetic Headline with Masked Line Wrappers */}
-          <h2 className="scene-platform-headline text-2xl sm:text-3xl lg:text-4xl xl:text-[42px] font-extrabold tracking-tight text-[#1E1E1E] leading-[1.12] mb-2.5 sm:mb-3">
+          <h2 className="scene-platform-headline text-2xl sm:text-3xl lg:text-4xl xl:text-[42px] font-extrabold tracking-tight text-[#1E1E1E] dark:text-[#F5F2EB] leading-[1.12] mb-2.5 sm:mb-3">
             <span className="block overflow-hidden pb-1">
               <span className="scene-platform-head-line-1 inline-block will-change-transform">
                 MORE THAN A WEBSITE.
               </span>
             </span>
             <span className="block overflow-hidden pt-1">
-              <span className="scene-platform-head-line-2 inline-block will-change-transform text-[#37261A]">
+              <span className="scene-platform-head-line-2 inline-block will-change-transform text-[#37261A] dark:text-[#8AA2BA]">
                 A BUSINESS THAT RUNS.
               </span>
             </span>
           </h2>
 
           {/* Supporting Subline */}
-          <p className="scene-platform-subline text-sm sm:text-base text-[#5D554A] mb-4 sm:mb-5 font-normal leading-relaxed will-change-transform max-w-lg">
+          <p className="scene-platform-subline text-sm sm:text-base text-[#5D554A] dark:text-[#C8C1B4] mb-4 sm:mb-5 font-normal leading-relaxed will-change-transform max-w-lg">
             {sceneData?.subline}
           </p>
 
@@ -104,7 +104,7 @@ export function PlatformScene() {
           </div>
 
           {/* Bottom Ecosystem Badges */}
-          <div className="scene-platform-meta mt-3.5 pt-3 border-t border-[#C8C1B4]/60 w-full flex items-center justify-between text-xs text-[#5D554A] will-change-transform">
+          <div className="scene-platform-meta mt-3.5 pt-3 border-t border-[#C8C1B4]/60 dark:border-[#37261A]/60 w-full flex items-center justify-between text-xs text-[#5D554A] dark:text-[#AAA194] will-change-transform">
             <span>Next.js 15 Active</span>
             <span>•</span>
             <span>Enterprise Cloud Architecture</span>

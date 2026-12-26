@@ -12,6 +12,7 @@ export function AmbientCursorSpotlight() {
   const glowRef = useRef<HTMLDivElement>(null);
   const targetPos = useRef({ x: -1000, y: -1000 });
   const currentPos = useRef({ x: -1000, y: -1000 });
+  const isVisibleRef = useRef(false);
   const rafId = useRef<number | null>(null);
   const [isVisible, setIsVisible] = useState(false);
 
@@ -29,6 +30,7 @@ export function AmbientCursorSpotlight() {
       // Gentle stationary ambient glow for touch devices
       if (glowRef.current) {
         glowRef.current.style.transform = `translate3d(${window.innerWidth / 2}px, ${window.innerHeight / 2}px, 0)`;
+        isVisibleRef.current = true;
         setIsVisible(true);
       }
       return;
@@ -36,7 +38,8 @@ export function AmbientCursorSpotlight() {
 
     const handleMouseMove = (e: MouseEvent) => {
       targetPos.current = { x: e.clientX, y: e.clientY };
-      if (!isVisible) {
+      if (!isVisibleRef.current) {
+        isVisibleRef.current = true;
         setIsVisible(true);
         // Initialize position on first movement
         if (currentPos.current.x === -1000) {
@@ -46,6 +49,7 @@ export function AmbientCursorSpotlight() {
     };
 
     const handleMouseLeave = () => {
+      isVisibleRef.current = false;
       setIsVisible(false);
     };
 
@@ -71,7 +75,7 @@ export function AmbientCursorSpotlight() {
       document.documentElement.removeEventListener("mouseleave", handleMouseLeave);
       if (rafId.current) cancelAnimationFrame(rafId.current);
     };
-  }, [isVisible]);
+  }, []);
 
   return (
     <div

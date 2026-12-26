@@ -187,7 +187,28 @@ export async function createBookingAction(data: {
     if (ampm === "AM" && h === 12) h = 0;
 
     const startTime = new Date(`${data.date}T${h.toString().padStart(2, "0")}:${(m || 0).toString().padStart(2, "0")}:00`);
+    if (isNaN(startTime.getTime())) {
+      return { success: false, error: "Invalid appointment date or time." };
+    }
     const endTime = new Date(startTime.getTime() + service.duration * 60 * 1000);
+
+    // Prevent double-booking conflicts for the assigned specialist
+    if (staffId) {
+      const conflict = await prisma.appointment.findFirst({
+        where: {
+          staffId,
+          status: { in: ["PENDING", "CONFIRMED", "IN_PROGRESS"] },
+          startTime: { lt: endTime },
+          endTime: { gt: startTime },
+        },
+      });
+      if (conflict) {
+        return {
+          success: false,
+          error: "This time slot was just reserved. Please select another available slot.",
+        };
+      }
+    }
 
     const appointment = await prisma.appointment.create({
       data: {

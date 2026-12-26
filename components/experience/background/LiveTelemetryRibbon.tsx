@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { SCENES } from "@/constants/motion";
 
 interface LiveTelemetryRibbonProps {
@@ -14,7 +14,8 @@ interface LiveTelemetryRibbonProps {
  */
 export function LiveTelemetryRibbon({ activeScene }: LiveTelemetryRibbonProps) {
   const [utcTime, setUtcTime] = useState("");
-  const [mouseCoords, setMouseCoords] = useState({ x: 0, y: 0 });
+  const xRef = useRef<HTMLSpanElement>(null);
+  const yRef = useRef<HTMLSpanElement>(null);
   const currentScene = SCENES[activeScene] ?? SCENES[0];
 
   useEffect(() => {
@@ -30,9 +31,10 @@ export function LiveTelemetryRibbon({ activeScene }: LiveTelemetryRibbonProps) {
     updateTime();
     const timer = setInterval(updateTime, 1000);
 
-    // Live mouse coordinates
+    // Live mouse coordinates updated directly via refs to avoid re-renders on every pixel
     const handleMouseMove = (e: MouseEvent) => {
-      setMouseCoords({ x: e.clientX, y: e.clientY });
+      if (xRef.current) xRef.current.textContent = String(Math.round(e.clientX));
+      if (yRef.current) yRef.current.textContent = String(Math.round(e.clientY));
     };
 
     window.addEventListener("mousemove", handleMouseMove, { passive: true });
@@ -67,9 +69,9 @@ export function LiveTelemetryRibbon({ activeScene }: LiveTelemetryRibbonProps) {
       <div className="flex items-center gap-3 sm:gap-4 font-mono">
         <div className="hidden lg:flex items-center gap-1.5 text-[#5D554A] dark:text-[#AAA194]">
           <span>X:</span>
-          <span className="text-[#1E1E1E] dark:text-[#F5F2EB] font-bold w-7 text-right">{mouseCoords.x}</span>
+          <span ref={xRef} className="text-[#1E1E1E] dark:text-[#F5F2EB] font-bold w-8 text-right tabular-nums">0</span>
           <span>Y:</span>
-          <span className="text-[#1E1E1E] dark:text-[#F5F2EB] font-bold w-7 text-right">{mouseCoords.y}</span>
+          <span ref={yRef} className="text-[#1E1E1E] dark:text-[#F5F2EB] font-bold w-8 text-right tabular-nums">0</span>
         </div>
         <span className="hidden sm:inline text-[#AAA194]">·</span>
         <span className="font-bold text-[#1E1E1E] dark:text-[#F5F2EB] tabular-nums">{utcTime || "00:00:00 UTC"}</span>

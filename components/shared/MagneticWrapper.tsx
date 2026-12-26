@@ -21,6 +21,7 @@ export function MagneticWrapper({
   radius = 45,
 }: MagneticWrapperProps) {
   const ref = useRef<HTMLDivElement>(null);
+  const isHoveredRef = useRef(false);
   const [offset, setOffset] = useState({ x: 0, y: 0 });
   const [isHovered, setIsHovered] = useState(false);
 
@@ -43,14 +44,18 @@ export function MagneticWrapper({
       const maxDistance = Math.max(rect.width, rect.height) / 2 + radius;
 
       if (distance < maxDistance) {
-        setIsHovered(true);
+        if (!isHoveredRef.current) {
+          isHoveredRef.current = true;
+          setIsHovered(true);
+        }
         // Magnetic pull toward cursor
         const pull = 1 - distance / maxDistance;
         setOffset({
           x: deltaX * strength * pull,
           y: deltaY * strength * pull,
         });
-      } else if (isHovered) {
+      } else if (isHoveredRef.current) {
+        isHoveredRef.current = false;
         setIsHovered(false);
         setOffset({ x: 0, y: 0 });
       }
@@ -61,7 +66,7 @@ export function MagneticWrapper({
     return () => {
       window.removeEventListener("mousemove", handleMouseMove);
     };
-  }, [isHovered, radius, strength]);
+  }, [radius, strength]);
 
   return (
     <div

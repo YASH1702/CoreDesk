@@ -24,7 +24,7 @@ export function GhostWatermarkNumerals({ activeScene }: GhostWatermarkNumeralsPr
       {/* Monumental Architectural Watermark Numeral */}
       <div
         key={numeral}
-        className="font-serif font-black text-[36vw] leading-none select-none tracking-tighter text-[#37261A]/[0.038] transition-all duration-700 ease-out will-change-transform translate-y-2 sm:translate-y-0"
+        className="font-serif font-black text-[36vw] leading-none select-none tracking-tighter text-[#37261A]/[0.038] dark:text-[#F5F2EB]/[0.035] transition-all duration-700 ease-out will-change-transform translate-y-2 sm:translate-y-0"
         style={{
           fontFeatureSettings: '"tnum" 1',
         }}

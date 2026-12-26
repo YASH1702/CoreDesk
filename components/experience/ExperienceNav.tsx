@@ -1,50 +1,15 @@
 "use client";
 
-import React, { useEffect, useRef } from "react";
+import React from "react";
 import Link from "next/link";
 import { Sparkles, Calendar, ShieldCheck, ArrowRight } from "lucide-react";
-import gsap from "gsap";
-import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { MagneticWrapper } from "@/components/shared/MagneticWrapper";
 import { ThemeToggle } from "@/components/shared/ThemeToggle";
 
 export function ExperienceNav() {
-  const navRef = useRef<HTMLElement>(null);
-
-  useEffect(() => {
-    if (typeof window === "undefined") return;
-    gsap.registerPlugin(ScrollTrigger);
-
-    const ctx = gsap.context(() => {
-      ScrollTrigger.create({
-        start: "top -50px",
-        end: 99999,
-        onToggle: (self) => {
-          const isDark = document.documentElement.classList.contains("dark");
-          if (self.isActive) {
-            gsap.to(navRef.current, {
-              backgroundColor: isDark ? "rgba(24, 18, 13, 0.94)" : "rgba(222, 217, 208, 0.92)",
-              boxShadow: "0 10px 30px rgba(0, 0, 0, 0.08)",
-              duration: 0.3,
-            });
-          } else {
-            gsap.to(navRef.current, {
-              backgroundColor: isDark ? "rgba(24, 18, 13, 0.80)" : "rgba(222, 217, 208, 0.75)",
-              boxShadow: "none",
-              duration: 0.3,
-            });
-          }
-        },
-      });
-    }, navRef);
-
-    return () => ctx.revert();
-  }, []);
-
   return (
     <header
-      ref={navRef}
-      className="fixed top-0 left-0 right-0 z-[100] flex items-center justify-between px-6 sm:px-10 h-16 bg-[#DED9D0]/75 dark:bg-[#18120D]/80 backdrop-blur-xl transition-all duration-300"
+      className="fixed top-0 left-0 right-0 z-[100] flex items-center justify-between px-6 sm:px-10 h-16 bg-[#DED9D0]/80 dark:bg-[#18120D]/85 backdrop-blur-xl border-b border-[#C8C1B4]/40 dark:border-[#37261A]/60 transition-all duration-300"
     >
       {/* Brand Mark */}
       <Link href="/" className="flex items-center gap-2.5 group cursor-pointer" title="CoreDesk">
@@ -83,7 +48,7 @@ export function ExperienceNav() {
         <MagneticWrapper strength={0.3} radius={35}>
           <Link
             href="/login"
-            className="px-4 py-2 rounded-full text-xs font-bold text-[#1E1E1E] bg-[#FAF8F5]/70 hover:bg-[#FAF8F5]/95 backdrop-blur-2xl border-2 border-[#37261A]/35 hover:border-[#37261A] shadow-sm transition-all duration-200 cursor-pointer block"
+            className="px-4 py-2 rounded-full text-xs font-bold text-[#1E1E1E] dark:text-[#F5F2EB] bg-[#FAF8F5]/70 dark:bg-[#251D16]/80 hover:bg-[#FAF8F5]/95 dark:hover:bg-[#37261A] backdrop-blur-2xl border-2 border-[#37261A]/35 dark:border-[#8AA2BA]/40 hover:border-[#37261A] dark:hover:border-[#8AA2BA] shadow-sm transition-all duration-200 cursor-pointer block"
           >
             Sign In
           </Link>

@@ -29,7 +29,7 @@ export default function HomePage() {
   }, []);
 
   return (
-    <div className="relative w-full h-screen overflow-hidden bg-[#DED9D0] dark:bg-[#18120D] text-[#1E1E1E] dark:text-[#F5F2EB] transition-colors duration-500 selection:bg-[#37261A] selection:text-[#F5F2EB]">
+    <div className="relative w-full min-h-screen overflow-x-clip bg-[#DED9D0] dark:bg-[#18120D] text-[#1E1E1E] dark:text-[#F5F2EB] transition-colors duration-500 selection:bg-[#37261A] selection:text-[#F5F2EB]">
       {/* Luxury Architectural Background Suite (Tactile Paper Grain, Watermark Numerals, Topography, Live Telemetry) */}
       <BackgroundEnvironment activeScene={activeScene} />
 
@@ -51,7 +51,7 @@ export default function HomePage() {
       >
         {/* PAGE 01 — THE BUSINESS */}
         <SceneSection id={SCENES[0].id} index={0}>
-          <BusinessScene />
+          <BusinessScene onExplore={() => handleSelectScene(1)} />
         </SceneSection>
 
         {/* PAGE 02 — CUSTOMER EXPERIENCE */}

@@ -282,18 +282,99 @@ export default function DashboardLayoutWrapper({ children }: { children: React.R
           <div className="flex items-center gap-2">
             <button
               onClick={toggleTheme}
+              aria-label="Toggle theme"
               className="p-2 rounded-xl bg-white dark:bg-[#1B2238] border border-[#DDD6C9] dark:border-[#27314A] text-[#2A2927] dark:text-[#F8F7F3]"
             >
               {theme === "light" ? <Moon className="w-4 h-4 text-[#2A2927]" /> : <Sun className="w-4 h-4 text-[#C69A4B]" />}
             </button>
             <button
               onClick={() => setMobileSidebarOpen(!mobileSidebarOpen)}
+              aria-label="Toggle navigation menu"
               className="p-2 rounded-xl bg-white dark:bg-[#1B2238] border border-[#DDD6C9] dark:border-[#27314A] text-[#2A2927] dark:text-[#F8F7F3]"
             >
               {mobileSidebarOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
             </button>
           </div>
         </div>
+
+        {/* Mobile Navigation Drawer */}
+        {mobileSidebarOpen && (
+          <div className="lg:hidden fixed inset-0 z-50 flex">
+            <div
+              className="fixed inset-0 bg-black/40 backdrop-blur-xs"
+              onClick={() => setMobileSidebarOpen(false)}
+            />
+            <aside className="relative w-72 max-w-[85vw] h-full bg-[#F3EFE7] dark:bg-[#0F1422] border-r border-[#DDD6C9] dark:border-[#27314A] p-6 flex flex-col justify-between overflow-y-auto z-10 shadow-2xl">
+              <div className="space-y-6">
+                <div className="flex items-center justify-between">
+                  <Link
+                    href="/"
+                    onClick={() => setMobileSidebarOpen(false)}
+                    className="flex items-center gap-2.5"
+                  >
+                    <div className="w-8 h-8 rounded-xl bg-[#C69A4B] text-white flex items-center justify-center shadow-gold-btn">
+                      <Sparkles className="w-4 h-4" />
+                    </div>
+                    <span className="text-base font-bold tracking-tight text-[#2A2927] dark:text-[#F8F7F3]">
+                      Core<span className="gold-text">Desk</span>
+                    </span>
+                  </Link>
+                  <button
+                    onClick={() => setMobileSidebarOpen(false)}
+                    aria-label="Close navigation menu"
+                    className="p-2 rounded-xl bg-white dark:bg-[#1B2238] border border-[#DDD6C9] dark:border-[#27314A] text-[#2A2927] dark:text-[#F8F7F3]"
+                  >
+                    <X className="w-4 h-4" />
+                  </button>
+                </div>
+
+                <nav className="space-y-1.5">
+                  <p className="text-[10px] font-bold uppercase tracking-wider text-[#8B857D] dark:text-[#A0A8B8] px-3 mb-2">
+                    Workspace Navigation
+                  </p>
+                  {navItems.map((item) => {
+                    const Icon = item.icon;
+                    const isActive = pathname === item.href;
+                    return (
+                      <Link
+                        key={item.href}
+                        href={item.href}
+                        onClick={() => setMobileSidebarOpen(false)}
+                        className={`flex items-center justify-between px-3.5 py-2.5 rounded-2xl text-xs font-bold transition-all ${
+                          isActive
+                            ? "bg-[#C69A4B] text-white shadow-gold-btn"
+                            : "text-[#5D5A56] dark:text-[#A0A8B8] hover:text-[#2A2927] dark:hover:text-[#F8F7F3] hover:bg-white dark:hover:bg-[#1B2238]"
+                        }`}
+                      >
+                        <div className="flex items-center gap-2.5">
+                          <Icon className={`w-4 h-4 ${isActive ? "text-white" : "text-[#8B857D] dark:text-[#A0A8B8]"}`} />
+                          <span>{item.label}</span>
+                        </div>
+                        {isActive && <ChevronRight className="w-3.5 h-3.5" />}
+                      </Link>
+                    );
+                  })}
+                </nav>
+              </div>
+
+              <div className="pt-6 border-t border-[#DDD6C9] dark:border-[#27314A] grid grid-cols-2 gap-2">
+                <Link
+                  href="/"
+                  onClick={() => setMobileSidebarOpen(false)}
+                  className="py-2 rounded-xl bg-white dark:bg-[#1B2238] border border-[#DDD6C9] dark:border-[#27314A] text-[11px] font-bold text-[#5D5A56] dark:text-[#A0A8B8] flex items-center justify-center gap-1"
+                >
+                  <Home className="w-3.5 h-3.5 text-[#C69A4B]" /> Home
+                </Link>
+                <button
+                  onClick={() => signOut({ callbackUrl: "/" })}
+                  className="py-2 rounded-xl bg-white dark:bg-[#1B2238] border border-[#DDD6C9] dark:border-[#27314A] text-[11px] font-bold text-rose-600 flex items-center justify-center gap-1 cursor-pointer"
+                >
+                  <LogOut className="w-3.5 h-3.5" /> Sign Out
+                </button>
+              </div>
+            </aside>
+          </div>
+        )}
 
         {/* Main Children */}
         <main className="flex-1 bg-[#F8F7F3] dark:bg-[#0B0E17] transition-colors duration-300">

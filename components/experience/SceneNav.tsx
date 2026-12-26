@@ -39,7 +39,7 @@ export function SceneNav({ activeScene, progress, onSelectScene }: SceneNavProps
 
           {/* Dark Chocolate Progress Fill */}
           <div
-            className="absolute right-[11px] top-2 w-[2px] bg-[#37261A] -z-10 origin-top rounded-full transition-transform duration-75 ease-out"
+            className="absolute right-[11px] top-2 w-[2px] bg-[#37261A] dark:bg-[#8AA2BA] -z-10 origin-top rounded-full transition-transform duration-75 ease-out"
             style={{
               height: "calc(100% - 16px)",
               transform: `scaleY(${Math.max(0, Math.min(1, progress))})`,
@@ -92,10 +92,10 @@ export function SceneNav({ activeScene, progress, onSelectScene }: SceneNavProps
         </div>
       </nav>
 
-      {/* Mobile Floating Scene Navigation Pill (Docked bottom) */}
+      {/* Mobile Floating Scene Navigation Pill (Docked above Telemetry Ribbon) */}
       <nav
         aria-label="Scene pagination"
-        className="fixed bottom-4 left-1/2 -translate-x-1/2 z-[80] flex md:hidden items-center gap-2 bg-[#F5F2EB]/80 dark:bg-[#1E1E1E]/80 backdrop-blur-2xl border border-[#C8C1B4]/70 dark:border-[#3A3A3A]/70 rounded-full px-3 py-1.5 shadow-[0_10px_30px_rgba(55,38,26,0.12)] select-none"
+        className="fixed bottom-9 left-1/2 -translate-x-1/2 z-[80] flex md:hidden items-center gap-2 bg-[#F5F2EB]/85 dark:bg-[#1E1E1E]/85 backdrop-blur-2xl border border-[#C8C1B4]/70 dark:border-[#3A3A3A]/70 rounded-full px-3 py-1.5 shadow-[0_10px_30px_rgba(55,38,26,0.12)] select-none"
       >
         <button
           onClick={handlePrev}
@@ -121,7 +121,7 @@ export function SceneNav({ activeScene, progress, onSelectScene }: SceneNavProps
           ))}
         </div>
 
-        <span className="text-[10px] font-bold uppercase tracking-wider text-[#37261A] min-w-[70px] text-center">
+        <span className="text-[10px] font-bold uppercase tracking-wider text-[#37261A] dark:text-[#F5F2EB] min-w-[70px] text-center">
           {currentScene.number} {currentScene.label}
         </span>
 

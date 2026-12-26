@@ -26,6 +26,11 @@ export default function ScrollExperience({
 
   const currentSceneRef = useRef(0);
   const isLockedRef = useRef(false);
+  const lockTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const wheelDeltaAccumRef = useRef(0);
+  const wheelResetTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const lastWheelDirRef = useRef(0);
+  const lastProgressEmitRef = useRef(0);
   const animatorRef = useRef({ time: 0 });
   const masterTlRef = useRef<gsap.core.Timeline | null>(null);
 
@@ -45,21 +50,55 @@ export default function ScrollExperience({
     return found.length > 0 ? found : null;
   };
 
+  // Clear any pending unlock timer safely
+  const clearLockTimeout = useCallback(() => {
+    if (lockTimeoutRef.current) {
+      clearTimeout(lockTimeoutRef.current);
+      lockTimeoutRef.current = null;
+    }
+  }, []);
+
+  // Helper: check if an event originated inside an element that can scroll vertically
+  const findScrollableAncestor = (target: EventTarget | null, deltaY: number): HTMLElement | null => {
+    let el = target instanceof HTMLElement ? target : null;
+    while (el && el !== document.body && el !== document.documentElement) {
+      if (el.dataset.allowScroll === "true") return el;
+      const style = window.getComputedStyle(el);
+      const overflowY = style.overflowY;
+      const isScrollable = (overflowY === "auto" || overflowY === "scroll") && el.scrollHeight > el.clientHeight + 2;
+      if (isScrollable) {
+        const atTop = el.scrollTop <= 1;
+        const atBottom = el.scrollTop + el.clientHeight >= el.scrollHeight - 1;
+        if ((deltaY > 0 && !atBottom) || (deltaY < 0 && !atTop) || deltaY === 0) {
+          return el;
+        }
+      }
+      el = el.parentElement;
+    }
+    return null;
+  };
+
   // -----------------------------------------------------------------
   // CALIBRATED CINEMATIC STEPPER ENGINE:
-  // Decoupled from raw scroll speed. Takes an intentional, fixed 1.4s
-  // with a luxurious easing curve to completely finish the animation.
+  // Smoothly transitions between scenes with deterministic timing,
+  // supports interruption from SceneNav clicks, and throttles parent
+  // progress updates to avoid 60fps React re-render storms.
   // -----------------------------------------------------------------
   const goToScene = useCallback(
-    (targetIndex: number, customDuration = 1.4) => {
+    (targetIndex: number, customDuration = 1.0, force = false) => {
       const target = Math.max(0, Math.min(5, targetIndex));
-      if (target === currentSceneRef.current && isLockedRef.current) return;
+      if (!force && target === currentSceneRef.current) return;
 
       const masterTl = masterTlRef.current;
       if (!masterTl) return;
 
+      clearLockTimeout();
       isLockedRef.current = true;
+      currentSceneRef.current = target;
       const targetTime = target * 1.0;
+
+      // Immediately announce the target scene once (not every animation frame)
+      onSceneChange(target, animatorRef.current.time / 5.0);
 
       gsap.killTweensOf(animatorRef.current);
       gsap.to(animatorRef.current, {
@@ -71,23 +110,33 @@ export default function ScrollExperience({
           masterTl.time(t);
           const p = t / 5.0;
           setScrollProgress(p);
-          onSceneChange(target, p);
+
+          // Throttle parent callback updates so HomePage doesn't re-render 60x/sec
+          const now = performance.now();
+          if (now - lastProgressEmitRef.current > 60) {
+            lastProgressEmitRef.current = now;
+            onSceneChange(target, p);
+          }
         },
         onComplete: () => {
-          currentSceneRef.current = target;
-          setTimeout(() => {
+          const finalP = targetTime / 5.0;
+          masterTl.time(targetTime);
+          setScrollProgress(finalP);
+          onSceneChange(target, finalP);
+          lockTimeoutRef.current = setTimeout(() => {
             isLockedRef.current = false;
-          }, 120);
+            wheelDeltaAccumRef.current = 0;
+          }, 180);
         },
       });
     },
-    [onSceneChange]
+    [onSceneChange, clearLockTimeout]
   );
 
-  // Sync external activeScene prop (e.g. from SceneNav click)
+  // Sync external activeScene prop (e.g. from SceneNav click or "Scroll to explore" cue)
   useEffect(() => {
-    if (activeScene !== currentSceneRef.current && !isLockedRef.current) {
-      goToScene(activeScene, 1.4);
+    if (activeScene !== currentSceneRef.current) {
+      goToScene(activeScene, 0.95, true);
     }
   }, [activeScene, goToScene]);
 
@@ -136,7 +185,23 @@ export default function ScrollExperience({
 
         const glows = q(layer, "[class*='-glow']");
         if (glows) gsap.set(glows, { scale: 0.85, opacity: 0 });
+
+        const steps = q(layer, "[class*='scene-customer-step-']");
+        if (steps) gsap.set(steps, { x: 20, opacity: 0 });
+
+        const staffItems = q(layer, "[class*='scene-staff-item-'], .scene-staff-timeline");
+        if (staffItems) gsap.set(staffItems, { x: 20, opacity: 0 });
+
+        const ctrlMetrics = q(layer, "[class*='scene-control-metric-'], .scene-control-chart");
+        if (ctrlMetrics) gsap.set(ctrlMetrics, { y: 15, opacity: 0 });
+
+        const sysMods = q(layer, "[class*='scene-system-mod-']");
+        if (sysMods) gsap.set(sysMods, { scale: 0.9, opacity: 0 });
       }
+
+      // Restore current scene position if effect re-runs (e.g. Strict Mode / resize)
+      const initialScene = Math.max(0, Math.min(5, currentSceneRef.current));
+      animatorRef.current.time = initialScene * 1.0;
 
       // -------------------------------------------------------------
       // 2. PAUSED MASTER GSAP TIMELINE (5.0s Total Duration)
@@ -319,59 +384,120 @@ export default function ScrollExperience({
         const pPanel = q(layers[5], ".scene-platform-panel-wrapper, .scene-platform-glow");
         if (pPanel) masterTl.to(pPanel, { y: 0, scale: 1.0, opacity: 1, duration: 0.35, ease: "power3.out" }, 4.44);
       }
+
+      // Seek to current scene if already past scene 0 (e.g. Strict Mode remount)
+      if (currentSceneRef.current > 0) {
+        masterTl.time(currentSceneRef.current * 1.0);
+      }
     }, container);
 
     // -------------------------------------------------------------
     // 3. INTENTIONAL GESTURE LISTENERS (WHEEL, TOUCH, KEYBOARD)
-    // Decoupled from scroll speed: each gesture initiates an intentional
-    // 1.4-second transition that finishes completely on its own timeline.
+    // - Accumulates small trackpad deltas so gentle scrolls always work
+    // - Respects scrollable ancestors (e.g. Concierge chat, tall mobile scenes)
+    // - Ignores keyboard shortcuts while typing inside form inputs
+    // - Smoothly handles boundary clamping without blocking inner scrolling
     // -------------------------------------------------------------
     const handleWheel = (e: WheelEvent) => {
-      // Prevent browser native jump
+      // Allow native scrolling inside scrollable containers (e.g., AI Concierge or overflowed mobile scene)
+      const scrollable = findScrollableAncestor(e.target, e.deltaY);
+      if (scrollable) return;
+
+      // Normalize deltaMode (line/page scrolling from Firefox or accessibility tools)
+      let deltaY = e.deltaY;
+      if (e.deltaMode === 1) deltaY *= 32;
+      else if (e.deltaMode === 2) deltaY *= window.innerHeight;
+
+      if (Math.abs(deltaY) < 1) return;
+
+      // Prevent browser native bounce/jump on the fixed stage
       e.preventDefault();
 
       if (isLockedRef.current) return;
-      if (Math.abs(e.deltaY) < 16) return;
 
-      if (e.deltaY > 0) {
-        // Advance to next scene
+      // Reset accumulator if scroll direction flips
+      const dir = deltaY > 0 ? 1 : -1;
+      if (dir !== lastWheelDirRef.current) {
+        wheelDeltaAccumRef.current = 0;
+        lastWheelDirRef.current = dir;
+      }
+
+      wheelDeltaAccumRef.current += deltaY;
+
+      if (wheelResetTimeoutRef.current) clearTimeout(wheelResetTimeoutRef.current);
+      wheelResetTimeoutRef.current = setTimeout(() => {
+        wheelDeltaAccumRef.current = 0;
+      }, 220);
+
+      // Threshold tuned for both mouse wheels (deltaY ~100) and gentle trackpad swipes
+      if (Math.abs(wheelDeltaAccumRef.current) < 28) return;
+
+      wheelDeltaAccumRef.current = 0;
+
+      if (dir > 0) {
         if (currentSceneRef.current < 5) {
-          goToScene(currentSceneRef.current + 1, 1.4);
+          goToScene(currentSceneRef.current + 1, 0.95);
         }
       } else {
-        // Return to previous scene
         if (currentSceneRef.current > 0) {
-          goToScene(currentSceneRef.current - 1, 1.4);
+          goToScene(currentSceneRef.current - 1, 0.95);
         }
       }
     };
 
     let touchStartY = 0;
+    let touchStartTarget: EventTarget | null = null;
     const handleTouchStart = (e: TouchEvent) => {
       touchStartY = e.touches[0].clientY;
+      touchStartTarget = e.target;
     };
 
     const handleTouchEnd = (e: TouchEvent) => {
       if (isLockedRef.current) return;
       const touchEndY = e.changedTouches[0].clientY;
       const diff = touchStartY - touchEndY;
-      if (Math.abs(diff) > 35) {
-        if (diff > 0 && currentSceneRef.current < 5) {
-          goToScene(currentSceneRef.current + 1, 1.4);
-        } else if (diff < 0 && currentSceneRef.current > 0) {
-          goToScene(currentSceneRef.current - 1, 1.4);
-        }
+      if (Math.abs(diff) <= 45) return;
+
+      // Do not hijack touch swipes inside scrollable containers (e.g. Concierge or mobile scene overflow)
+      const scrollable = findScrollableAncestor(touchStartTarget, diff);
+      if (scrollable) return;
+
+      if (diff > 0 && currentSceneRef.current < 5) {
+        goToScene(currentSceneRef.current + 1, 0.95);
+      } else if (diff < 0 && currentSceneRef.current > 0) {
+        goToScene(currentSceneRef.current - 1, 0.95);
       }
     };
 
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (isLockedRef.current) return;
+      // Never intercept keys when user is typing in an input, textarea, select, or contentEditable
+      const target = e.target as HTMLElement | null;
+      if (
+        target &&
+        (target.tagName === "INPUT" ||
+          target.tagName === "TEXTAREA" ||
+          target.tagName === "SELECT" ||
+          target.isContentEditable)
+      ) {
+        return;
+      }
+
       if (e.key === "ArrowDown" || e.key === "PageDown" || (e.key === " " && !e.shiftKey)) {
         e.preventDefault();
-        if (currentSceneRef.current < 5) goToScene(currentSceneRef.current + 1, 1.4);
+        if (!isLockedRef.current && currentSceneRef.current < 5) {
+          goToScene(currentSceneRef.current + 1, 0.95);
+        }
       } else if (e.key === "ArrowUp" || e.key === "PageUp" || (e.key === " " && e.shiftKey)) {
         e.preventDefault();
-        if (currentSceneRef.current > 0) goToScene(currentSceneRef.current - 1, 1.4);
+        if (!isLockedRef.current && currentSceneRef.current > 0) {
+          goToScene(currentSceneRef.current - 1, 0.95);
+        }
+      } else if (e.key === "Home") {
+        e.preventDefault();
+        goToScene(0, 1.0, true);
+      } else if (e.key === "End") {
+        e.preventDefault();
+        goToScene(5, 1.0, true);
       }
     };
 
@@ -381,13 +507,16 @@ export default function ScrollExperience({
     window.addEventListener("keydown", handleKeyDown);
 
     return () => {
+      gsap.killTweensOf(animatorRef.current);
+      clearLockTimeout();
+      if (wheelResetTimeoutRef.current) clearTimeout(wheelResetTimeoutRef.current);
       ctx.revert();
       window.removeEventListener("wheel", handleWheel);
       window.removeEventListener("touchstart", handleTouchStart);
       window.removeEventListener("touchend", handleTouchEnd);
       window.removeEventListener("keydown", handleKeyDown);
     };
-  }, [reducedMotion, goToScene]);
+  }, [reducedMotion, goToScene, clearLockTimeout]);
 
   // Reduced motion fallback
   if (reducedMotion) {

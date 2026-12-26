@@ -274,7 +274,7 @@ export function CoreDeskConcierge() {
   };
 
   return (
-    <div className="fixed bottom-6 right-6 z-40 select-none">
+    <div className="fixed bottom-20 md:bottom-10 right-4 sm:right-6 z-[90] select-none">
       {/* Floating Trigger Pill */}
       {!isOpen && (
         <MagneticWrapper strength={0.3} radius={50}>
@@ -302,7 +302,7 @@ export function CoreDeskConcierge() {
 
       {/* Main Concierge Chat Window */}
       {isOpen && (
-        <div className="w-[calc(100vw-32px)] sm:w-[420px] max-h-[640px] h-[80vh] sm:h-[600px] flex flex-col rounded-[28px] bg-[#FAF8F5]/95 dark:bg-[#18120D]/95 backdrop-blur-2xl border-2 border-[#37261A]/30 dark:border-[#37261A] shadow-[0_25px_70px_rgba(0,0,0,0.30)] overflow-hidden animate-in fade-in slide-in-from-bottom-6 duration-200">
+        <div className="w-[calc(100vw-32px)] sm:w-[420px] max-h-[calc(100vh-140px)] h-[75vh] sm:h-[580px] flex flex-col rounded-[28px] bg-[#FAF8F5]/95 dark:bg-[#18120D]/95 backdrop-blur-2xl border-2 border-[#37261A]/30 dark:border-[#37261A] shadow-[0_25px_70px_rgba(0,0,0,0.30)] overflow-hidden animate-in fade-in slide-in-from-bottom-6 duration-200">
           {/* Header */}
           <div className="px-5 py-3.5 border-b border-[#C8C1B4]/60 dark:border-[#37261A]/80 bg-[#F5F2EB]/80 dark:bg-[#1E1610]/80 flex items-center justify-between">
             <div className="flex items-center gap-3">
@@ -359,7 +359,10 @@ export function CoreDeskConcierge() {
           </div>
 
           {/* Messages Body */}
-          <div className="flex-1 overflow-y-auto p-4 space-y-4 text-xs">
+          <div
+            data-allow-scroll="true"
+            className="flex-1 overflow-y-auto overscroll-contain p-4 space-y-4 text-xs"
+          >
             {messages.map((msg) => (
               <div
                 key={msg.id}

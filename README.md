@@ -1,83 +1,107 @@
-# CoreDesk — Enterprise Website & Appointment Booking SaaS Engine
+# CoreDesk (BusinessFlow) — Multi-Role SaaS Operations & Booking Platform
 
-CoreDesk is a production-ready, enterprise-grade business website builder and appointment scheduling platform designed with an **Aurora Glassmorphism** design aesthetic.
+> Full-stack business operations and appointment scheduling platform with role-based dashboards (Admin, Staff, Customer), a 5-step customer booking flow, CRM, invoicing views, and a configurable CMS.
 
----
+![Next.js](https://img.shields.io/badge/Next.js-15-black?logo=next.js)
+![TypeScript](https://img.shields.io/badge/TypeScript-5-3178C6?logo=typescript&logoColor=white)
+![Prisma](https://img.shields.io/badge/Prisma-5.22-2D3748?logo=prisma)
+![PostgreSQL](https://img.shields.io/badge/PostgreSQL-Supabase-3ECF8E?logo=supabase)
+![Tailwind CSS](https://img.shields.io/badge/Tailwind%20CSS-3.4-06B6D4?logo=tailwindcss&logoColor=white)
 
-## 🌟 Key Product Features
-
-- **Configurable Industry Archetypes**: Adaptable branding and terminology for Gyms, Luxury Salons, Medical Practices, Agencies, Consultants, and Executive Coaches.
-- **Smart Real-Time Availability Engine**: Zero-conflict time slot calculator taking into account staff working hours, scheduled breaks, approved leaves, and buffer times.
-- **5-Step Customer Booking Portal**: Seamless service selection, specialist choice, date/time slot picker, customer contact details, and Stripe Checkout simulation.
-- **Role-Based Workspaces (RBAC)**:
-  - **Business Owner / Admin**: Operations overview dashboard, revenue analytics, appointment queue, service package CRUD, CRM client database, and No-Code CMS.
-  - **Specialist / Staff**: Daily agenda timeline, client notes, and assigned appointments schedule.
-  - **Customer Portal**: Booking management, invoice history, and 1-click rescheduling.
-- **No-Code CMS System**: Modify public copy, hero headlines, brand positioning, and SEO search metadata without code changes.
+**Live Demo:** [core-desk-roan.vercel.app](https://core-desk-roan.vercel.app) · **Repo:** [github.com/YASH1702/CoreDesk](https://github.com/YASH1702/CoreDesk)
 
 ---
 
-## 🏗️ Technical Architecture Diagram
+## 📸 Screenshots
 
+> *Drop screenshots into `docs/screenshots/` and uncomment the lines below:*
+
+<!--
+![Landing Page](docs/screenshots/landing.png)
+![5-Step Booking Wizard](docs/screenshots/booking.png)
+![Admin Dashboard](docs/screenshots/admin-dashboard.png)
+-->
+
+---
+
+## 🏗️ System Architecture
+
+```mermaid
+flowchart TB
+    Public["Public Website & 5-Step Booking Flow\nNext.js 15 App Router + Tailwind CSS 3.4"] --> Server
+    Admin["Admin Dashboard\nServices / CRM / Invoices / Team / CMS"] --> Server
+    Staff["Staff Portal\nDaily Agenda & Appointments"] --> Server
+    Cust["Customer Portal\nBookings & Rescheduling"] --> Server
+
+    Server["Server Layer\nNextAuth.js JWT • Server Actions • API Routes • Zod"]
+    Server --> Jobs["Inngest\nAsync Events & Workflows"]
+    Server --> ORM["Prisma ORM 5.22"]
+    ORM --> DB[("PostgreSQL (Supabase)")]
 ```
-+-----------------------------------------------------------------------+
-|                           CLIENT LAYER                                |
-|   Next.js 15 App Router | React 18 | TypeScript | Tailwind CSS v4 | Framer Motion  |
-+-----------------------------------------------------------------------+
-                                   |
-                                   v
-+-----------------------------------------------------------------------+
-|                           SERVER LAYER                                |
-|    NextAuth.js JWT Guards | Server Actions | Next.js API Handlers      |
-+-----------------------------------------------------------------------+
-                                   |
-                                   v
-+-----------------------------------------------------------------------+
-|                          DATABASE LAYER                               |
-|        Prisma ORM 5.22 | PostgreSQL / SQLite Database Engine          |
-+-----------------------------------------------------------------------+
-```
 
 ---
 
-## 🛠️ Quick Start & Installation
+## ✨ Key Features
 
-### 1. Install Node Dependencies
+- **Configurable Industry Archetypes:** Templates adaptable for gyms, salons, clinics, agencies, and consulting practices.
+- **Role-Based Dashboards (RBAC):**
+  - **Admin:** Operations overview, appointment queue, service CRUD, CRM client records, invoices ledger, team roster, and CMS editor.
+  - **Staff / Specialist:** Daily agenda and assigned booking views.
+  - **Customer:** Self-service booking history, `.ics` calendar export, and reschedule/cancellation portal.
+- **5-Step Booking Portal:** Service selection → staff picker → date/time slots → customer details → simulated checkout confirmation.
+- **No-Code CMS Editor:** Update hero headlines, copy, and SEO metadata directly from the dashboard.
+- **Motion & Polish:** Responsive UI powered by Framer Motion, GSAP, and Three.js visual accents.
+
+---
+
+## 🛠️ Tech Stack
+
+| Layer | Technologies |
+| :--- | :--- |
+| **Frontend** | Next.js 15 (App Router), React 18, TypeScript, Tailwind CSS 3.4, Framer Motion, GSAP, Three.js |
+| **Backend** | Next.js Server Actions, API Route Handlers, Zod, React Hook Form, Inngest |
+| **Auth** | NextAuth.js v4 (JWT + Credentials, `bcryptjs`) |
+| **Database & ORM** | PostgreSQL (Supabase), Prisma ORM 5.22 |
+| **Payments** | Stripe SDK (`stripe`) — checkout simulation mode for local/demo environments |
+
+---
+
+## 🚀 Local Setup
+
 ```bash
+# 1. Install dependencies
 npm install
-```
 
-### 2. Setup Database & Seed Initial Data
-```bash
-# Push schema to database engine
-node node_modules/prisma/build/index.js db push
+# 2. Configure .env with DATABASE_URL, NEXTAUTH_SECRET, NEXTAUTH_URL
 
-# Seed rich initial business dataset
-node prisma/seed.js
-```
+# 3. Push schema & seed demo data
+npx prisma generate
+npx prisma db push
+npx prisma db seed
 
-### 3. Run Development Server
-```bash
+# 4. Run dev server
 npm run dev
 ```
+Open `http://localhost:3000`.
 
-Access the platform at `http://localhost:3000`.
-
----
-
-## 🔑 Demo Account Credentials
-
-| Role | Email | Password | Access Route |
+### Demo Accounts (Seeded)
+| Role | Email | Password | Route |
 | :--- | :--- | :--- | :--- |
-| **Business Owner** | `owner@coredesk.com` | `password123` | `/dashboard/admin` |
-| **Staff Specialist** | `marcus.chen@coredesk.com` | `password123` | `/dashboard/staff` |
+| **Admin** | `owner@coredesk.com` | `password123` | `/dashboard/admin` |
+| **Staff** | `marcus.chen@coredesk.com` | `password123` | `/dashboard/staff` |
 | **Customer** | `alex.morgan@gmail.com` | `password123` | `/dashboard/customer` |
 
 ---
 
-## 🚀 Deployment to Vercel & Supabase
+## 🗺️ Roadmap / Hardening Notes
 
-1. Push repository to GitHub.
-2. Connect project to **Vercel**.
-3. Configure Environment Variables (`DATABASE_URL`, `NEXTAUTH_SECRET`, `NEXTAUTH_URL`).
-4. Execute `npx prisma db push` during build command.
+- Enforce real multi-tenant `businessId` scoping across all server actions
+- Connect real-time availability engine directly to booking slot picker
+- Replace checkout simulation with live Stripe PaymentIntents + signed webhook verification
+
+---
+
+## 👨‍💻 Author
+
+**Yashwant Kariha** — Full-Stack & AI Software Engineer  
+[Portfolio](https://portfolio3-d-iota-five.vercel.app) · [LinkedIn](https://www.linkedin.com/in/yashwant-kariha-740630207/) · [GitHub](https://github.com/YASH1702)
