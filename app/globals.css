@@ -211,8 +211,17 @@ html.dark ::-webkit-scrollbar-thumb:hover {
   transform-origin: center center;
 }
 
+@keyframes watermarkFadeIn {
+  0% {
+    opacity: 0;
+  }
+  100% {
+    opacity: 1;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .watermark-numeral-flip {
-    animation: none;
+    animation: watermarkFadeIn 320ms ease-out both;
   }
 }

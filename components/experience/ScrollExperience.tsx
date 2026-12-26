@@ -129,16 +129,16 @@ export default function ScrollExperience({
     return null;
   };
 
-  // Decoupled single-stage stepper engine:
-  // Keeps the viewport locked and flips only the left editorial text,
-  // right dialogue box, background watermark numeral, and 3D diorama pose.
+  // Reduced motion tunes animation intensity instead of bypassing the single-stage viewport & 3D diorama
   const goToScene = useCallback(
-    (targetIndex: number, customDuration = 0.95, force = false) => {
+    (targetIndex: number, customDuration?: number, force = false) => {
       const target = Math.max(0, Math.min(MAX_SCENE, targetIndex));
       if (!force && target === currentSceneRef.current) return;
 
       const masterTl = masterTlRef.current;
       if (!masterTl) return;
+
+      const duration = customDuration ?? (reducedMotion ? 0.35 : 0.95);
 
       clearLockTimeout();
       isLockedRef.current = true;
@@ -151,8 +151,8 @@ export default function ScrollExperience({
       gsap.killTweensOf(animatorRef.current);
       gsap.to(animatorRef.current, {
         time: targetTime,
-        duration: customDuration,
-        ease: "power2.inOut",
+        duration,
+        ease: reducedMotion ? "power2.out" : "power2.inOut",
         onUpdate: () => {
           const t = animatorRef.current.time;
           masterTl.time(t);
@@ -173,22 +173,22 @@ export default function ScrollExperience({
           lockTimeoutRef.current = setTimeout(() => {
             isLockedRef.current = false;
             wheelDeltaAccumRef.current = 0;
-          }, 160);
+          }, reducedMotion ? 80 : 160);
         },
       });
     },
-    [clearLockTimeout]
+    [clearLockTimeout, reducedMotion]
   );
 
   // Sync external activeScene prop (e.g., from SceneNav dots or "Scroll to explore OS" button)
   useEffect(() => {
     if (activeScene !== currentSceneRef.current) {
-      goToScene(activeScene, 0.95, true);
+      goToScene(activeScene, undefined, true);
     }
   }, [activeScene, goToScene]);
 
   useEffect(() => {
-    if (typeof window === "undefined" || reducedMotion) return;
+    if (typeof window === "undefined") return;
 
     const container = containerRef.current;
     const stage = stageRef.current;
@@ -196,6 +196,10 @@ export default function ScrollExperience({
 
     const layers = sceneLayersRef.current.filter(Boolean) as HTMLDivElement[];
     if (layers.length < 2) return;
+
+    const headRot = reducedMotion ? 0 : 22;
+    const copyRot = reducedMotion ? 0 : 18;
+    const panelRot = reducedMotion ? 0 : 72;
 
     const ctx = gsap.context(() => {
       // -------------------------------------------------------------
@@ -213,8 +217,8 @@ export default function ScrollExperience({
         const headLines = q(layer, `[class*='scene-${cfg.prefix}-head-line-']`);
         if (headLines) {
           gsap.set(headLines, {
-            y: 34,
-            rotationY: 22,
+            y: reducedMotion ? 14 : 34,
+            rotationY: headRot,
             opacity: 0,
             transformPerspective: 1200,
             transformOrigin: "left center",
@@ -224,8 +228,8 @@ export default function ScrollExperience({
         const copy = q(layer, cfg.copySelector);
         if (copy) {
           gsap.set(copy, {
-            x: -24,
-            rotationY: 18,
+            x: reducedMotion ? -10 : -24,
+            rotationY: copyRot,
             opacity: 0,
             transformPerspective: 1200,
             transformOrigin: "left center",
@@ -235,8 +239,8 @@ export default function ScrollExperience({
         const panelWrap = q(layer, `.scene-${cfg.prefix}-panel-wrapper`);
         if (panelWrap) {
           gsap.set(panelWrap, {
-            rotationY: -72,
-            scale: 0.9,
+            rotationY: -panelRot,
+            scale: reducedMotion ? 0.97 : 0.9,
             y: 16,
             opacity: 0,
             transformPerspective: 1400,
@@ -293,9 +297,9 @@ export default function ScrollExperience({
           masterTl.to(
             exitHead,
             {
-              x: -36,
+              x: reducedMotion ? -14 : -36,
               y: -18,
-              rotationY: -22,
+              rotationY: -headRot,
               opacity: 0,
               transformPerspective: 1200,
               transformOrigin: "left center",
@@ -313,8 +317,8 @@ export default function ScrollExperience({
           masterTl.to(
             exitCopy,
             {
-              x: -28,
-              rotationY: -18,
+              x: reducedMotion ? -10 : -28,
+              rotationY: -copyRot,
               opacity: 0,
               transformPerspective: 1200,
               transformOrigin: "left center",
@@ -332,8 +336,8 @@ export default function ScrollExperience({
           masterTl.to(
             exitPanel,
             {
-              rotationY: 72,
-              scale: 0.9,
+              rotationY: panelRot,
+              scale: reducedMotion ? 0.97 : 0.9,
               y: -14,
               opacity: 0,
               transformPerspective: 1400,
@@ -485,9 +489,9 @@ export default function ScrollExperience({
       wheelDeltaAccumRef.current = 0;
 
       if (dir > 0 && currentSceneRef.current < MAX_SCENE) {
-        goToScene(currentSceneRef.current + 1, 0.95);
+        goToScene(currentSceneRef.current + 1);
       } else if (dir < 0 && currentSceneRef.current > 0) {
-        goToScene(currentSceneRef.current - 1, 0.95);
+        goToScene(currentSceneRef.current - 1);
       }
     };
 
@@ -508,9 +512,9 @@ export default function ScrollExperience({
       if (scrollable) return;
 
       if (diff > 0 && currentSceneRef.current < MAX_SCENE) {
-        goToScene(currentSceneRef.current + 1, 0.95);
+        goToScene(currentSceneRef.current + 1);
       } else if (diff < 0 && currentSceneRef.current > 0) {
-        goToScene(currentSceneRef.current - 1, 0.95);
+        goToScene(currentSceneRef.current - 1);
       }
     };
 
@@ -529,19 +533,19 @@ export default function ScrollExperience({
       if (e.key === "ArrowDown" || e.key === "PageDown" || (e.key === " " && !e.shiftKey)) {
         e.preventDefault();
         if (!isLockedRef.current && currentSceneRef.current < MAX_SCENE) {
-          goToScene(currentSceneRef.current + 1, 0.95);
+          goToScene(currentSceneRef.current + 1);
         }
       } else if (e.key === "ArrowUp" || e.key === "PageUp" || (e.key === " " && e.shiftKey)) {
         e.preventDefault();
         if (!isLockedRef.current && currentSceneRef.current > 0) {
-          goToScene(currentSceneRef.current - 1, 0.95);
+          goToScene(currentSceneRef.current - 1);
         }
       } else if (e.key === "Home") {
         e.preventDefault();
-        goToScene(0, 1.0, true);
+        goToScene(0, undefined, true);
       } else if (e.key === "End") {
         e.preventDefault();
-        goToScene(MAX_SCENE, 1.0, true);
+        goToScene(MAX_SCENE, undefined, true);
       }
     };
 
@@ -561,19 +565,6 @@ export default function ScrollExperience({
       window.removeEventListener("keydown", handleKeyDown);
     };
   }, [reducedMotion, goToScene, clearLockTimeout]);
-
-  // Reduced motion fallback (native stacked scroll)
-  if (reducedMotion) {
-    return (
-      <div className="relative w-full">
-        {React.Children.map(children, (child, index) => (
-          <div key={index} className="min-h-screen w-full relative">
-            {child}
-          </div>
-        ))}
-      </div>
-    );
-  }
 
   // Single-Stage Locked Viewport — only left copy, right dialogue box, background numeral & 3D pose flip
   return (

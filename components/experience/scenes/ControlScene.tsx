@@ -38,7 +38,7 @@ export function ControlScene() {
   ];
 
   return (
-    <div className="w-full min-h-full flex items-center justify-between px-6 sm:px-10 lg:px-14 xl:px-20 pt-24 pb-28 sm:py-20 relative">
+    <div className="w-full min-h-full flex items-center justify-between px-6 sm:px-10 lg:pl-14 lg:pr-24 xl:pl-20 xl:pr-28 pt-24 pb-28 sm:py-20 relative">
       {/* Subtle Architectural Grid Hairlines */}
       <div className="absolute inset-0 pointer-events-none grid grid-cols-4 max-w-7xl mx-auto px-6 sm:px-10 lg:px-14 xl:px-20 opacity-20">
         <div className="border-r border-[#C8C1B4]/50 h-full" />
@@ -119,7 +119,7 @@ export function ControlScene() {
             <div className="scene-control-glow absolute -inset-5 bg-gradient-to-tr from-[#37261A]/20 via-[#8AA2BA]/18 to-transparent rounded-[36px] blur-2xl -z-10 will-change-transform" />
 
             {/* Main Glass Control Center Card */}
-            <div className="scene-control-panel bg-[#F5F2EB]/94 backdrop-blur-2xl border border-[#C8C1B4] rounded-[24px] p-6 shadow-[0_25px_60px_rgba(55,38,26,0.12)] will-change-transform">
+            <div className="scene-control-panel bg-[#F5F2EB]/[0.94] backdrop-blur-2xl border border-[#C8C1B4] rounded-[24px] p-6 shadow-[0_25px_60px_rgba(55,38,26,0.12)] will-change-transform">
               {/* Header */}
               <div className="scene-control-card-header flex items-center justify-between pb-3.5 mb-4 border-b border-[#C8C1B4]/60 will-change-transform">
                 <div>

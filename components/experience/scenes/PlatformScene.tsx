@@ -10,7 +10,7 @@ export function PlatformScene() {
   const sceneData = SCENES.find((s) => s.id === "platform");
 
   return (
-    <div className="w-full min-h-full flex items-center justify-between px-6 sm:px-10 lg:px-14 xl:px-20 pt-24 pb-28 sm:pt-24 sm:pb-14 lg:pt-20 lg:pb-12 relative bg-transparent">
+    <div className="w-full min-h-full flex items-center justify-between px-6 sm:px-10 lg:pl-14 lg:pr-24 xl:pl-20 xl:pr-28 pt-24 pb-28 sm:pt-24 sm:pb-14 lg:pt-20 lg:pb-12 relative bg-transparent">
       {/* Decorative Minimal Line */}
       <div className="absolute top-0 right-1/3 w-px h-28 bg-gradient-to-b from-[#37261A]/40 to-transparent pointer-events-none" />
 
@@ -52,7 +52,7 @@ export function PlatformScene() {
             {/* Ambient Dark Chocolate & Marlborough Blue Glow */}
             <div className="scene-platform-glow absolute -inset-5 bg-gradient-to-tr from-[#37261A]/20 via-[#8AA2BA]/18 to-transparent rounded-[36px] blur-2xl -z-10 will-change-transform" />
 
-            <div className="scene-platform-panel scene-platform-cta w-full bg-[#F5F2EB]/94 backdrop-blur-2xl border border-[#C8C1B4] rounded-[24px] p-5 sm:p-6 shadow-[0_25px_60px_rgba(55,38,26,0.12)] flex flex-col gap-3.5 will-change-transform">
+            <div className="scene-platform-panel scene-platform-cta w-full bg-[#F5F2EB]/[0.94] backdrop-blur-2xl border border-[#C8C1B4] rounded-[24px] p-5 sm:p-6 shadow-[0_25px_60px_rgba(55,38,26,0.12)] flex flex-col gap-3.5 will-change-transform">
               <div className="flex items-center justify-between pb-3 border-b border-[#C8C1B4]/60">
                 <span className="text-xs uppercase tracking-wider font-extrabold text-[#37261A]">
                   Live Ecosystem Launch

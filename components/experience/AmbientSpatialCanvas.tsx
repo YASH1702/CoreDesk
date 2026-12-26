@@ -1062,7 +1062,8 @@ export default function AmbientSpatialCanvas({
       currentMouseX += (targetMouseX - currentMouseX) * 0.065;
       currentMouseY += (targetMouseY - currentMouseY) * 0.065;
 
-      if (!prefersReducedMotion) {
+      // Always update scene diorama poses so the 3D scene stays in sync even when OS reduced-motion is enabled
+      {
         // =====================================================================
         // SCENE STEPPER TRANSITION PROGRESS METRICS
         // t01: 0.00 -> 0.20 (Business -> Customer)
@@ -1514,20 +1515,22 @@ export default function AmbientSpatialCanvas({
           canopyGroup.scale.setScalar(0.001);
         }
 
-        // Ambient Upward Dust Particles
-        const posAttr = particleGeometry.attributes.position as THREE.BufferAttribute;
-        const positions = posAttr.array as Float32Array;
+        // Ambient Upward Dust Particles (paused under OS reduced motion)
+        if (!prefersReducedMotion) {
+          const posAttr = particleGeometry.attributes.position as THREE.BufferAttribute;
+          const positions = posAttr.array as Float32Array;
 
-        for (let i = 0; i < particleCount; i++) {
-          positions[i * 3 + 1] += particleVelocities[i].y;
-          positions[i * 3] += Math.sin(elapsedTime * particleVelocities[i].speed + particleVelocities[i].xOffset) * 0.0006;
+          for (let i = 0; i < particleCount; i++) {
+            positions[i * 3 + 1] += particleVelocities[i].y;
+            positions[i * 3] += Math.sin(elapsedTime * particleVelocities[i].speed + particleVelocities[i].xOffset) * 0.0006;
 
-          if (positions[i * 3 + 1] > 6.0) {
-            positions[i * 3 + 1] = -6.0;
-            positions[i * 3] = (Math.random() - 0.5) * 16;
+            if (positions[i * 3 + 1] > 6.0) {
+              positions[i * 3 + 1] = -6.0;
+              positions[i * 3] = (Math.random() - 0.5) * 16;
+            }
           }
+          posAttr.needsUpdate = true;
         }
-        posAttr.needsUpdate = true;
       }
 
       // Parallax mouse tilt
